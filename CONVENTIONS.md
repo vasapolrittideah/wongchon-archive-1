@@ -60,6 +60,15 @@ Put each stage's artifact in a folder at the repository root:
 | Design | `spec/` |
 | Build | `plan/` |
 
+Name each artifact `NNNN-slug.md`:
+
+- `NNNN` is a four-digit number, one higher than the highest number in use in
+  any of the three folders. The first is `0001`.
+- `slug` names the change in kebab case, for example `wongchon-foundation`.
+- The intent, spec, and plan for one change share the same number and slug, for
+  example `intent/0001-wongchon-foundation.md` and
+  `spec/0001-wongchon-foundation.md`.
+
 ## Merging
 
 Every PR lands on `main` as one commit, through **Squash and merge**. Keep each

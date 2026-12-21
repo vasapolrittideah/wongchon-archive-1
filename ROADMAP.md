@@ -9,7 +9,7 @@ through its own process.
 | Phase | Goal | Status |
 |---|---|---|
 | 0. Bootstrap | Write the temporary v0 conventions in `CONVENTIONS.md`. | Done |
-| 1. Intent | Write Wongchon's own `intent.md` under v0. | Next |
+| 1. Intent | Write Wongchon's own intent, [`intent/0001-wongchon-foundation.md`](./intent/0001-wongchon-foundation.md), under v0. | In review |
 | 2. Conventions | Define the real conventions through the loop (intent, spec, plan, PR). Merging them replaces v0. | Planned |
 | 3. Later | Set by the accepted `intent.md`. | Open |
 
