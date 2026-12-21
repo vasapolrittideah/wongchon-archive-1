@@ -62,7 +62,28 @@ Put each stage's artifact in a folder at the repository root:
 
 ## Merging
 
-- A human approves every PR before it merges.
-- When you squash merge, keep the commits' trailer lines, such as
-  `Claude-Session:` and `Co-Authored-By:`, in the squash commit message.
+Every PR lands on `main` as one commit, through **Squash and merge**. Keep each
+PR small. When the scope grows, open a new PR on top of it instead of growing
+the first one.
+
+Steps:
+
+1. **While working:** commit as often as you like on the PR branch.
+2. **Before review:** squash the branch into one commit with a v0 commit
+   message, including its trailers. Push with `--force-with-lease`.
+3. **During review:** add each requested change as a `fixup!` commit
+   (`git commit --fixup <sha>`), so the reviewer sees only what changed.
+4. **After approval:** fold the fixups into the one commit with
+   `git rebase --autosquash`, and push with `--force-with-lease`. If this
+   dismisses the approval, the reviewer approves again.
+5. **Merge:** a human clicks **Squash and merge** and keeps the default message.
+   GitHub uses the one commit's message and adds `(#N)` to the title.
+
+Rules:
+
+- A human approves and merges every PR.
 - An agent never pushes to `main` and never approves its own PR.
+- An agent force-pushes only its own PR branch, and only with
+  `--force-with-lease`.
+- The squash commit keeps the trailer lines, such as `Claude-Session:` and
+  `Co-Authored-By:`, as its last paragraph.
