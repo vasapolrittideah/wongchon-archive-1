@@ -39,3 +39,19 @@ phase 2 spec must decide:
 - How agents load a convention only when they need it, for example a skill per
   task, while `CLAUDE.md` stays under one page.
 - Who owns each convention and approves changes to it.
+
+### Phase 2: commit trailers after a squash merge
+
+A GitHub squash merge makes the merger the commit author and appends
+`Co-authored-by:` as its own last paragraph. Git reads trailers only from the
+last paragraph, so `Claude-Session:` is no longer parsed as a trailer. Commits
+`477b1d1` (#1) and `c03670a` (#2) show this. The link is still in the message
+text, so `git log --grep` finds it.
+
+The last rule under Merging in `CONVENTIONS.md` cannot hold with the default
+squash message. The phase 2 spec must decide how to record the agent session,
+for example:
+
+- Accept the link as plain text in the body.
+- Have the merger edit the squash message so all trailers form one paragraph.
+- Record the session somewhere other than a trailer.
