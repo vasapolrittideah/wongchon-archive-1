@@ -153,8 +153,10 @@ published.
 - **Judging:** use a grader without a model when a file or a tool call shows the
   result. Use a model as the judge only for the quality of a text.
 - **Checking the judge:** in the first round, and whenever a rubric or the judge
-  model changes, a person grades a sample of the drafts without seeing the model's
-  verdicts. Where the two disagree, fix the rubric before trusting the score.
+  model changes, a second model grades the same drafts. It is stronger than the judge
+  and does not see the judge's grades. A person decides only the grades on which the
+  two differ, and sees the rubric and the text but not who gave which grade. Where a
+  rubric can be read in two ways, fix it before trusting the score.
 - **Reading the runs:** in the first round, a person reads the transcript of every
   failed run and of one passed run per case. In later rounds, read the failed runs.
   A failure can come from a badly written case instead of the skill, and a pass can
@@ -167,12 +169,15 @@ published.
   the real price. If the full set does not fit, cut cases or ask the owner.
 - **Record:** the PR that changes a skill reports the model, the scores with and
   without the skill, the number of runs, and the cost. It also says who read the
-  runs, and how often the person and the judge disagreed.
+  runs, how often the two models differed, and what the person decided.
 
 No single standard for evals exists. This design follows Anthropic's
 [guide to agent evals](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents)
 and the Agent Skills
 [guide to evaluating skills](https://agentskills.io/skill-creation/evaluating-skills).
+The second model is the voting pattern from
+[Building effective agents](https://www.anthropic.com/research/building-effective-agents):
+several graders do the same task apart from each other.
 
 The evals cannot reach GitHub, so they end at the finished draft. The PR step is
 proven by the real change that the intent requires. Change 0005, on GitHub Issues,
@@ -208,6 +213,8 @@ the other sources.
 | A subagent as the fresh reader | The agent reviews its own draft | It knows the conversation, so it does not see what is missing. |
 | A subagent as the fresh reader | Leave it to the human reviewer | Human review is the most expensive layer in the [talk notes](../references/all-code-is-slop-talk.md). |
 | Stop when nobody can answer | Use the expected answers and mark them | A PR would then present guesses as a proposal, and a busy reviewer could approve them. |
+| A second model checks the judge | A person grades a sample | The rubrics are long checklists and the drafts are long, so a person makes mistakes too. The second model reads every draft instead of a few. |
+| A second model checks the judge | Trust one judge | In the trial runs of the cases, the first judge failed an answer that met its rubric. |
 | `claude plugin eval` | Our own eval script | We would have to build and maintain the comparison, the judge, and the cost limit. |
 | `claude plugin eval` | The evals of Anthropic's skill-creator | It uses another case format. The plugin tool also fits the later plugin. |
 
@@ -219,6 +226,9 @@ the other sources.
   merge are the controls. The evals show how often a step is skipped.
 - **The scores are noisy.** Three runs per case cannot prove a small difference. The
   record shows the number of runs, and a small gain is not reported as proof.
+- **Two models can make the same mistake.** Nobody sees a wrong grade on which both
+  agree. This is accepted, because a score approves nothing. A person still reads the
+  failed runs, and reviews and merges every artifact.
 - **The fresh reader can be missing.** Some sessions do not allow subagents. The
   skill then opens the PR and says there that nobody tested the draft.
 - **The eval setup is not proven yet.** The manifest passes Claude Code's own
