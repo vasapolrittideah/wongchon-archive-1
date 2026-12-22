@@ -6,6 +6,7 @@ need:
 - [Commit messages](./commits.md)
 - [Branch names](./branches.md)
 - [Pull requests](./pull-requests.md)
+- [Labels](./labels.md)
 - [Artifacts](./artifacts.md)
 - [Backlog](./backlog.md)
 - [Merging](./merging.md)
@@ -32,6 +33,9 @@ that need judgment.
 | A PR has one commit when it merges, with no `fixup!` commits | Checker: CI |
 | PR body has the three headings in order | Checker: CI |
 | PR body has no hard-wrapped lines and no agent session link | Checker: CI |
+| A PR has exactly one kind, the one that its title gives | Checker: CI |
+| A PR that is not for an artifact has exactly the areas of its files | Checker: CI |
+| An artifact's PR has at least the areas of its files | Checker: CI |
 | Artifact files are named `NNNN-slug.md` | Checker: CI |
 | One change shares one number and slug across its artifacts | Checker: CI |
 | An artifact has the title and exactly the `##` headings of its [template](./templates/), in order | Checker: CI |
@@ -48,6 +52,9 @@ that need judgment.
 | An agent force-pushes only its own PR branch | Prose: git does not record who owns a branch |
 | Subject uses the imperative mood, and the body says why | Prose: judgment |
 | Scope names the area changed | Prose: judgment |
+| An artifact's PR has the areas of its subject | Prose: judgment |
+| An issue has every area that fits | Prose: judgment. A tool cannot tell "none fits" from "nobody looked" |
+| No tool changes the color of a label | Prose: no step edits a label |
 | A new artifact takes the next free number | Prose: open PRs can hold numbers that are not on `main` |
 | A detail goes in the spec or the plan, by the line in [`artifacts.md`](./artifacts.md) | Prose: judgment |
 | Work that waits is marked, and work that is not planned is not | Prose: judgment. The merge approves it |

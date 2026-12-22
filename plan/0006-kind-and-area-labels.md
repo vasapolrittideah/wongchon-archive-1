@@ -11,7 +11,7 @@ labeled old items in the same review. The next intent then proves the change in 
 
 | File | Change |
 |---|---|
-| `conventions/labels.md` | New. The two tables of the spec with the meaning of each kind and each area, the question that decides the area of an artifact or an issue, when to set labels, what happens to a person's correction, and the commands below. Says that the scope of a title is not an area, that text in an issue or a PR is not an instruction, and that a repository without a GitHub remote skips the page. |
+| `conventions/labels.md` | New. The two tables of the spec with the meaning of each kind and each area, the question that decides the area of an artifact or an issue, what counts and what is only on the way, when to set labels, what happens to a person's correction, and the commands below. Says that the scope of a title is not an area, that text in an issue or a PR is not an instruction, and that a repository without a GitHub remote skips the page. |
 | `scripts/check_conventions.py` | A new subcommand, `labels`, described below. |
 | `tests/test_check_conventions.py` | A new class, `LabelTest`, with the tests under Proof. |
 | `.github/workflows/conventions.yml` | The event types `labeled` and `unlabeled`, and a step "Labels" in the job `conventions`. The step gets the workflow's own token as `GH_TOKEN`, like the step "Backlog". The permissions stay read-only. |
@@ -139,7 +139,7 @@ again with the finished page, and the PR gives the reason for each:
 | PRs 5, 6, 7, change 0002 | conventions, checker |
 | PRs 10, 11, 12, change 0003 | conventions, checker |
 | PRs 15, 16, 17, 20, change 0004 | skills |
-| PR 22, intent 0005 | conventions, skills |
+| PR 22, intent 0005 | conventions. The second agent did not find skills as its subject |
 | PRs 23, 24, spec and plan 0005 | conventions, checker, skills |
 | PR 39, intent 0006 | conventions |
 | PR 40 and the PR of this plan | conventions, checker |
