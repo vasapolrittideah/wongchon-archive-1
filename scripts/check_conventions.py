@@ -2,10 +2,12 @@
 """Check commits, branches, pull requests, and artifacts against the conventions.
 
 Exits 0 when every rule holds. Otherwise prints one line per problem to stderr,
-each with a fix, and exits 1.
+each with a fix, and exits 1. `claude-hook` exits 2 instead, because Claude Code
+blocks a tool call only on exit code 2.
 """
 
 import argparse
+import json
 import re
 import shlex
 import subprocess
@@ -294,6 +296,7 @@ def main():
     pr.add_argument("--commits-file", required=True, help="one commit subject per line")
     subcommands.add_parser("artifacts").add_argument("paths", nargs="*")
     subcommands.add_parser("git-command").add_argument("command")
+    subcommands.add_parser("claude-hook", help="read a PreToolUse event for Bash from stdin")
     options = parser.parse_args()
 
     if options.subcommand == "commit-msg":
@@ -304,11 +307,15 @@ def main():
         problems = check_pr(options.title, read(options.body_file), read(options.commits_file).splitlines())
     elif options.subcommand == "artifacts":
         problems = check_artifacts(options.paths)
-    else:
+    elif options.subcommand == "git-command":
         problems = check_git_command(options.command)
+    else:
+        problems = check_git_command(json.load(sys.stdin)["tool_input"]["command"])
     for line in problems:
         print(line, file=sys.stderr)
-    return 1 if problems else 0
+    if not problems:
+        return 0
+    return 2 if options.subcommand == "claude-hook" else 1
 
 
 if __name__ == "__main__":

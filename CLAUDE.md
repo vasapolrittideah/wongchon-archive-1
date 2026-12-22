@@ -1,0 +1,32 @@
+# Wongchon
+
+Wongchon is a layer that makes AI agents the main actor in the software
+development lifecycle, with humans reviewing and approving. It is built with its
+own process. [`ROADMAP.md`](./ROADMAP.md) has the current phase.
+
+## Conventions
+
+Read the file for your task before you start it:
+
+| Before you | Read |
+|---|---|
+| Write a commit message | [`conventions/commits.md`](./conventions/commits.md) |
+| Create a branch | [`conventions/branches.md`](./conventions/branches.md) |
+| Open or edit a pull request | [`conventions/pull-requests.md`](./conventions/pull-requests.md) |
+| Add an intent, spec, or plan | [`conventions/artifacts.md`](./conventions/artifacts.md) |
+| Prepare a PR for review or merge | [`conventions/merging.md`](./conventions/merging.md) |
+
+A hook checks your git commands, and CI checks every PR. When a check fails, its
+message says how to fix the problem. Fix the cause. Do not work around the check.
+
+A human merges every PR. Never merge one, and never push to `main`.
+
+## Commands
+
+```bash
+python3 -m unittest discover tests
+```
+
+```bash
+python3 scripts/check_conventions.py --help
+```
