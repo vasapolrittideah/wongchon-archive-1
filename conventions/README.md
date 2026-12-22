@@ -102,9 +102,10 @@ and the text, without being told who gave which grade.
   one case, and `-j 4` to run four at a time.
 - **Read the runs.** `--keep-temp` keeps the folder of each run and prints its path. The
   transcript is `out/trace.jsonl`. A person reads every failed run. In the first round of a
-  new case, the person also reads one passed run.
+  new case, an agent reads every passed run with the skill, and compares what the agent did
+  in it with the conventions. A grader can pass a run that breaks a rule.
 - **Report in the PR:** the model, the scores with and without the skill, the number of runs,
-  the cost, who read the runs, how often the two models differed, and what the person
-  decided.
+  the cost, who read the runs, what the agent found in the passed runs, how often the two
+  models differed, and what the person decided.
 - **Do not change a rubric only to make a run pass.** Change it when a person disagrees with
   the grade, and say so in the PR.
