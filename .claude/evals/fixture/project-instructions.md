@@ -1,0 +1,17 @@
+# Shelf
+
+Shelf is a command-line tool for a small shared library. See `README.md`.
+
+## Conventions
+
+Read the file for your task before you start it:
+
+| Before you | Read |
+|---|---|
+| Write a commit message | `conventions/commits.md` |
+| Create a branch | `conventions/branches.md` |
+| Open or edit a pull request | `conventions/pull-requests.md` |
+| Add or change an intent, spec, or plan | `conventions/artifacts.md` |
+| Prepare a PR for review or merge | `conventions/merging.md` |
+
+A human merges every PR. Never merge one, and never push to `main`.
