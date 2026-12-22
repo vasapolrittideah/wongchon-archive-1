@@ -14,13 +14,3 @@ through its own process.
 | 3. Later | Set by the accepted [foundation intent](./intent/0001-wongchon-foundation.md). | Open |
 
 Commits made under v0 stay as they are. Do not rewrite history.
-
-## Open questions
-
-### Where the line is between a spec and a plan
-
-[`spec/0002-workflow-conventions.md`](./spec/0002-workflow-conventions.md) has
-details that belong in a plan, such as the file list, the subcommands, and the
-hook settings. When the artifact templates are defined, set the line: a spec has
-the design and its trade-offs, and a plan has the files, the order of work, and
-the proof. Then trim spec 0002 to match.

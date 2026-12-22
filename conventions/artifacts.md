@@ -20,15 +20,25 @@ proposed.
   example `intent/0002-workflow-conventions.md` and
   `spec/0002-workflow-conventions.md`. A reader can then follow one change
   through every stage.
+- The first line has the kind of artifact and a name, such as
+  `# Spec: Workflow conventions`.
+- The `##` headings are exactly those of the template, in the same order. Add
+  structure with `###` headings.
+- Every section has text. When a section does not apply, write "None" and the
+  reason. The template's comments do not count as text.
+
+Run this after `git add` and before you commit:
+
+```bash
+git ls-files -z intent spec plan | xargs -0 python3 scripts/check_conventions.py artifacts
+```
 
 ## Your judgment
 
 - A new change takes the number after the highest one in use in any of the three
   folders. Check open PRs too.
-- Copy the template, and replace each comment with your text. Keep every `##`
-  heading as it is, in English and in the same order. Add structure with `###`
-  headings. The text can be in any language.
-- When a section does not apply, keep it and write "None" and the reason.
+- Copy the template, and replace each comment with your text. The headings stay in
+  English, and the text can be in any language.
 - Put a detail in the spec if changing it changes a trade-off or something a user
   relies on. Otherwise put it in the plan. For example, "CI is the authority, and
   the hook gives early feedback" is a spec decision. The hook's settings belong in
