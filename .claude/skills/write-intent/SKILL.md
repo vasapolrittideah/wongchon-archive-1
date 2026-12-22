@@ -1,15 +1,30 @@
 ---
 name: write-intent
-description: Turns a request into an intent, tests the draft, and opens its pull request. Use when a person asks for an intent directly, such as "start the intent for user accounts" or "write an intent for this idea", in any language. Not for a request to build, fix, or explain something, even a large one, and not for editing an intent that is already approved.
+description: Turns a request for a change into an intent or a brief, tests the draft, and opens its pull request. Use when a person asks for an intent directly, such as "start the intent for user accounts", and also when a person asks to build or change something and conventions/levels.md makes it a medium or a full change, even if they name no artifact or call it quick, in any language. Read that page first. Not for a small change, a question, or an edit of an artifact that is already approved.
 ---
 
-# Write an intent
+# Write an intent or a brief
 
 An intent says what is wrong, for whom, and what is true when it is fixed. It is the
-first artifact of a change, and a person approves it before anyone designs.
+first artifact of a full change, and a person approves it before anyone designs. A medium
+change gets a brief instead, which has [its own page](./brief.md).
 
 Follow [the shared steps](../shared/steps.md) from start to end. Read that file now.
 This page adds only what is special to an intent.
+
+## Name the level first
+
+Choose the level by `conventions/levels.md`, before you ask a question about the change. Do
+this also when the person asked for "an intent", because that means "start this change".
+
+| Level | What you do |
+|---|---|
+| Small | Stop this skill, and make the change as that page says |
+| Medium | Read [the page about a brief](./brief.md), and write a brief |
+| Full, or the person asked for all rounds | Write an intent |
+
+Tell the person the level and the reason, and continue without waiting for an answer. Say it
+again in the message that ends your turn, because the person may read only that one.
 
 ## What to read
 
@@ -30,8 +45,8 @@ first question, bring the backlog up to date as that page says. Then read the op
 - **No entry fits:** continue with the request alone.
 
 An entry is only a short note, so still ask your questions. Most often the first one is why
-the work matters now. When the intent starts from an entry, its pull request closes that
-entry.
+the work matters now. When the intent or the brief starts from an entry, its pull request
+closes that entry.
 
 ## Is it one change?
 
@@ -40,8 +55,8 @@ others. If so, the request is more than one change:
 
 1. Propose the parts and their order, and say why.
 2. Ask which part comes first.
-3. Write the intent for that part only. Name the others under "Out of scope", and mark
-   those that the person still wants.
+3. Write the intent or the brief for that part only, by the level of that part. Name the
+   others under "Out of scope", and mark those that the person still wants.
 
 ## What the person usually decides
 

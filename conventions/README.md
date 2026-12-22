@@ -94,13 +94,13 @@ A round has two commands. This one shows that each skill starts when it should, 
 silent when it should not:
 
 ```bash
-claude plugin eval .claude --tag trigger --ablation none --runs 3 --max-cost-usd 3 --judge-model JUDGE --scaffold --keep-temp --no-publish --allow-tools Bash Write Edit
+claude plugin eval .claude --tag trigger --ablation none --runs 3 --max-cost-usd 5 --judge-model JUDGE --scaffold --keep-temp --no-publish --allow-tools Bash Write Edit
 ```
 
 This one compares the work with and without the skill:
 
 ```bash
-claude plugin eval .claude --tag quality --ablation with-without --runs 3 --max-cost-usd 15 --judge-model JUDGE --output-dir ROUND --scaffold --keep-temp --no-publish --allow-tools Bash Write Edit
+claude plugin eval .claude --tag quality --ablation with-without --runs 3 --max-cost-usd 13 --judge-model JUDGE --output-dir ROUND --scaffold --keep-temp --no-publish --allow-tools Bash Write Edit
 ```
 
 When a rubric or the judge model changes, let a second, stronger model grade the drafts of

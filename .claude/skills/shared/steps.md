@@ -1,11 +1,12 @@
 # The steps from a request to a pull request
 
-The skills that write an intent, a spec, or a plan all follow these steps, in this
+The skills that write an intent, a brief, a spec, or a plan all follow these steps, in this
 order. The conventions hold the rules, and the templates say what goes under each
 heading. When this page and a convention disagree, the convention is right.
 
 Asking for the artifact is the request to draft, check, push, and open the pull
-request. Do not ask for permission again between the steps.
+request. A request for a change is the same for its first artifact. Do not ask for
+permission again between the steps.
 
 Talk to the person in the person's language. Write the artifact in the language of
 the artifacts that are already in the repository.
@@ -21,8 +22,9 @@ Read these before you ask or write anything:
 - the backlog, as `conventions/backlog.md` says. Skip it when the repository has no GitHub
   remote. When GitHub does not answer, say so and continue.
 
-A spec needs its intent on `main`, and a plan needs its spec on `main`. Merging is
-the approval. If the earlier artifact is not on `main`, stop and say so. Do not write
+The level of the change says which artifacts come first, as `conventions/levels.md` says.
+A spec needs its intent on `main`, a plan needs its spec, and the work of a medium change
+needs its brief. Merging is the approval. If the earlier artifact is not on `main`, stop and say so. Do not write
 the next one early, even when the person is in a hurry, and do not ask questions about it
 yet. The earlier artifact can still change.
 

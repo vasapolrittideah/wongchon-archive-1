@@ -10,11 +10,12 @@ Read the file for your task before you start it:
 
 | Before you | Read |
 |---|---|
+| Change anything in this repository | [`conventions/levels.md`](./conventions/levels.md), to choose the level |
 | Write a commit message | [`conventions/commits.md`](./conventions/commits.md) |
 | Create a branch | [`conventions/branches.md`](./conventions/branches.md) |
 | Open or edit a pull request | [`conventions/pull-requests.md`](./conventions/pull-requests.md) |
 | Open an issue, or set a label | [`conventions/labels.md`](./conventions/labels.md) |
-| Add or change an intent, spec, or plan | [`conventions/artifacts.md`](./conventions/artifacts.md) |
+| Add or change an intent, brief, spec, or plan | [`conventions/artifacts.md`](./conventions/artifacts.md) |
 | Put work off, or change the backlog | [`conventions/backlog.md`](./conventions/backlog.md) |
 | Prepare a PR for review or merge | [`conventions/merging.md`](./conventions/merging.md) |
 

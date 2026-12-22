@@ -4,9 +4,6 @@ The level of a change says how many times the originator reviews it. Each review
 one PR that a person reads and merges. The originator is the person who asks for the change.
 Choose the level before you change anything in the repository.
 
-Small and medium changes do not start yet. Until the second part of change 0007 is on `main`,
-ask the originator before you start one.
-
 | Level | Round 1 | Round 2 | Round 3 | Later rounds |
 |---|---|---|---|---|
 | Small | The finished PR | | | |
@@ -89,8 +86,8 @@ These are the levels that past changes would have had at their start:
    originator can change the level at any time.
 3. Do the first round of the level:
    - **Small:** make the change, start the [review](#the-review), and open the PR.
-   - **Medium:** write the [brief](#the-brief) and open its PR.
-   - **Full:** write the intent and open its PR.
+   - **Medium:** write the [brief](#the-brief) and open its PR, with the skill `write-intent`.
+   - **Full:** write the intent and open its PR, with the same skill.
 
 "Start the intent for ..." means "start this change", so these rules still choose the level. The
 originator can ask for all rounds.
