@@ -23,6 +23,10 @@ about. Do the task for its kind:
 
 Then list every claim in the draft that the repository contradicts.
 
+Also list each item that the text puts off until later but that has no mark, and each mark
+on work that the text rules out. `conventions/backlog.md` has the form of a mark. Skip this
+when the repository has no such file.
+
 An intent can leave a question open for the design stage. If it is already under
 "Open questions", it is not a finding.
 
