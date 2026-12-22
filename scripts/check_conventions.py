@@ -48,6 +48,7 @@ REPOSITORY_PATH = re.compile(r"(?<![\w./-])(?:conventions|scripts)/[\w./-]*\w")
 MARK = re.compile(r"\s*[-*+]\s+`backlog`(?P<rest>.*)")
 MARK_NAME = re.compile(r"\s+\*\*(?P<name>.*?\S)??\s*(?P<number>\(#\d+\))?\.?\*\*(?!\*).*")
 WRONG_NUMBER = re.compile(r"#\d|\(#")
+HORIZONTAL_LINE = re.compile(r" {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*")
 SESSION_LINK = re.compile(r"claude\.ai/code/session_")
 AUTOSQUASH = "GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash origin/main"
 
@@ -133,6 +134,17 @@ def check_wrapping(lines):
     return []
 
 
+def check_horizontal_lines(body):
+    previous = ""
+    for (number, line), raw in zip(prose_lines(body), body.splitlines()):
+        if HORIZONTAL_LINE.fullmatch(line) and HORIZONTAL_LINE.fullmatch(previous):
+            return [problem("PR body", f"line {number} is a second horizontal line with nothing before it",
+                            "remove one; Claude Code adds its own at the end")]
+        # The lines of a code block are empty here, but they are content.
+        previous = line if line.strip() else ("" if raw.strip() else previous)
+    return []
+
+
 def check_headings(lines):
     headings = [line for _, line in lines if line in PR_HEADINGS]
     missing = [heading for heading in PR_HEADINGS if heading not in headings]
@@ -162,7 +174,7 @@ def check_commits(title, subjects):
 def check_pr(title, body, subjects):
     lines = list(prose_lines(body))
     problems = check_subject(title, "PR title") + check_commits(title, subjects)
-    problems += check_headings(lines) + check_wrapping(lines)
+    problems += check_headings(lines) + check_wrapping(lines) + check_horizontal_lines(body)
     if SESSION_LINK.search(body):
         problems.append(problem("PR body", "it has an agent session link",
                                 "remove the link; the commit already carries it"))
