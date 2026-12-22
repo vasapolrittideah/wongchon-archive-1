@@ -2,7 +2,6 @@
 
 - Author: vasapolrittideah (originator and product owner)
 - Drafted by: Claude, from the originator's description
-- Status: Proposed. Merging this file to `main` accepts it.
 
 Wongchon (วงจร, "wong-chon") is Thai for a cycle: something that repeats in a
 loop. It does not mean an electrical circuit.
@@ -36,14 +35,19 @@ same professional way.
   and uses prose only for judgment calls.
 
 The first release covers five stages: plan, design, build, test, and deploy.
-The maintain stage comes in a later release, because it needs production
-monitoring.
 
 Wongchon is done for a first release when an adopter can:
 
 1. set it up in a new or existing repository without designing any process,
 2. take one requirement through every stage to a merged PR, and
 3. see each machine-checkable rule fail when it is broken.
+
+## Out of scope
+
+- **The maintain stage.** It comes in a later release, because it needs production
+  monitoring.
+
+Open question 4 asks what else Wongchon deliberately does not do.
 
 ## Affected users and systems
 

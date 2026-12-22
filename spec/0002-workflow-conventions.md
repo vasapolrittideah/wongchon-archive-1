@@ -2,7 +2,6 @@
 
 - Intent: [`intent/0002-workflow-conventions.md`](../intent/0002-workflow-conventions.md)
 - Drafted by: Claude
-- Status: Proposed. Merging this file to `main` approves it.
 - Structure: follows the Google design doc sections described in
   [Design Docs at Google](https://www.industrialempathy.com/posts/design-docs-at-google/).
 
@@ -58,23 +57,6 @@ rules that need judgment.
 
 ### Files
 
-```
-CLAUDE.md                          Under one page. Commands, and links to conventions/.
-conventions/
-  README.md                        Index and the rule table: each rule and what enforces it.
-  commits.md
-  branches.md
-  pull-requests.md
-  artifacts.md
-  merging.md
-scripts/check_conventions.py       One checker, Python 3 standard library only.
-tests/test_check_conventions.py    Tests built from real past violations.
-.claude/settings.json              PreToolUse hook that runs the checker on git commands.
-.github/workflows/conventions.yml  Runs the checker and the tests on every PR.
-.github/pull_request_template.md   The PR body headings.
-.github/CODEOWNERS                 Owner of the conventions and their tools.
-```
-
 Each file in `conventions/` holds the rules of one topic, the reason for each,
 and the tool that enforces it. `CLAUDE.md` names the files, so an agent opens
 only the one for its current task.
@@ -104,47 +86,24 @@ only the one for its current task.
 
 ### Checker
 
-`scripts/check_conventions.py` has one subcommand per subject:
+One script checks every machine-checkable rule. For each problem it prints the
+rule, what it found, and how to fix it. For example:
+`commit subject: "Add intent" is not "type(scope): subject". Fix: docs(intent): add ...`
 
-```
-check_conventions.py commit-msg <file>
-check_conventions.py branch <name>
-check_conventions.py pr --title <title> --body-file <file> --commits-file <file>
-check_conventions.py artifacts <path>...
-check_conventions.py git-command <command>
-check_conventions.py claude-hook
-```
-
-- It exits 0 on success. On failure it exits 1 and prints one line per problem:
-  the rule, what it found, and how to fix it. For example:
-  `commit subject: "Add intent" is not "type(scope): subject". Fix: docs(intent): add ...`
-- `git-command` reads the command that the agent is about to run. It checks the
-  message of `git commit -m` or `-F`, blocks `git push` to `main`, and blocks
-  `--force` without `--force-with-lease`.
-- `claude-hook` reads a hook event from stdin and checks its command in the same
-  way. It exits 2 on failure, because exit code 1 does not block a Claude Code
-  tool call.
-- It uses only the Python 3 standard library, so CI and the hook need no install
-  step.
+It uses only the Python 3 standard library, so CI and the hook need no install
+step.
 
 ### Claude Code hook
 
-`.claude/settings.json` adds a `PreToolUse` hook with matcher `Bash` and the
-filter `Bash(git *)`. It runs `check_conventions.py claude-hook`. On failure the
-hook exits 2, so Claude Code blocks the call and shows the checker's message to
-the agent.
+The hook checks each git command before the agent runs it. On failure, Claude Code
+blocks the call and shows the checker's message to the agent.
 
 ### CI
 
-`.github/workflows/conventions.yml` runs on `pull_request` events: `opened`,
-`edited`, `synchronize`, and `reopened`. It:
-
-1. runs the tests, then
-2. checks every commit in the PR, the head branch name, the PR title and body,
-   and all artifact files. A new file can clash with one already on `main`, so
-   checking only the changed files would miss it.
-
-The `edited` event matters: changing the PR title or body reruns the check.
+CI runs on every PR. It runs the tests, then checks every commit in the PR, the
+head branch name, the PR title and body, and all artifact files. A new file can
+clash with one already on `main`, so checking only the changed files would miss
+it. A change to the PR title or body runs the check again.
 
 ### GitHub settings
 

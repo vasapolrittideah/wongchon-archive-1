@@ -13,7 +13,7 @@ Read the file for your task before you start it:
 | Write a commit message | [`conventions/commits.md`](./conventions/commits.md) |
 | Create a branch | [`conventions/branches.md`](./conventions/branches.md) |
 | Open or edit a pull request | [`conventions/pull-requests.md`](./conventions/pull-requests.md) |
-| Add an intent, spec, or plan | [`conventions/artifacts.md`](./conventions/artifacts.md) |
+| Add or change an intent, spec, or plan | [`conventions/artifacts.md`](./conventions/artifacts.md) |
 | Prepare a PR for review or merge | [`conventions/merging.md`](./conventions/merging.md) |
 
 A hook checks your git commands, and CI checks every PR. When a check fails, its
