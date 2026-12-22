@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: read
+  issues: read
 
 jobs:
   # Branch protection requires this job by name.
@@ -54,6 +55,24 @@ jobs:
       - name: Artifacts
         if: ${{ !cancelled() }}
         run: git ls-files -z intent spec plan | xargs -0 python3 scripts/check_conventions.py artifacts
+
+      # Compares with main as it is now. The base commit of the event can be older.
+      - name: Backlog
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "main is at $(git rev-parse origin/main)"
+          added=$(git diff --name-only --diff-filter=A origin/main...HEAD -- intent)
+          if [ -z "$added" ]; then
+            echo "This PR adds no intent, so there is nothing to compare."
+            exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/issues?labels=backlog&state=all&per_page=100" --paginate \
+            --jq '.[] | select(.pull_request == null) | {number, state, state_reason, title, body}' \
+            > "$RUNNER_TEMP/entries"
+          python3 scripts/check_conventions.py backlog --entries "$RUNNER_TEMP/entries" \
+            --ref origin/main --repository "$GITHUB_REPOSITORY"
 
       - name: Skills
         if: ${{ !cancelled() }}

@@ -218,7 +218,7 @@ class PullRequestTest(CheckerTestCase):
         self.assert_fails(*self.pr(commits=""), expect=["0 commits"])
 
 
-class ArtifactTest(CheckerTestCase):
+class ArtifactTestCase(CheckerTestCase):
     def add(self, path, text=None):
         file = self.tmp / path
         file.parent.mkdir(exist_ok=True)
@@ -232,6 +232,8 @@ class ArtifactTest(CheckerTestCase):
         self.assert_fails("artifacts", self.add(path, text), expect=[path, "Fix: ", *expect],
                           problems=problems, cwd=self.tmp)
 
+
+class ArtifactTest(ArtifactTestCase):
     def test_every_artifact_in_the_repository_passes(self):
         paths = subprocess.run(["git", "ls-files", "intent", "spec", "plan"],
                                capture_output=True, text=True, check=True, cwd=ROOT).stdout.split()
@@ -330,6 +332,133 @@ class ArtifactTest(CheckerTestCase):
         code, output = run("artifacts", path, cwd=self.tmp, checker=checker)
         self.assertEqual(code, 1, output)
         self.assertIn("no ## Dangers", output)
+
+
+class MarkTest(ArtifactTestCase):
+    """The marks for work that an artifact puts off."""
+
+    def accept_items(self, *items):
+        self.accept("intent/0001-topic.md", artifact("intent", content="\n".join(items)))
+
+    def reject_items(self, *items, expect):
+        text = artifact("intent").replace("## Out of scope\n\nSome text.", "## Out of scope\n\n" + "\n".join(items))
+        with self.subTest(items=items):
+            self.reject("intent/0001-topic.md", text, ["backlog", *expect])
+
+    def test_accepts_marks_with_and_without_a_number(self):
+        text = artifact("intent").replace("Some text.", "\n".join([
+            "- `backlog` **Send reminders by text message.** Why it waits.",
+            "- `backlog` **Export the report (#23).** Why it waits.",
+            "* `backlog` **Support Python 3** Why it waits.",
+            "- `backlog` **ส่งออกรายงาน (#4).** รอไว้ก่อน",
+        ]), 1)
+        self.accept("intent/0001-topic.md", text)
+
+    def test_ignores_marks_in_code_blocks_and_comments(self):
+        self.accept_items("Text.", "", "```", "- `backlog` no name", "```", "", "<!--", "- `backlog` no name", "-->")
+
+    def test_ignores_the_word_in_other_text(self):
+        self.accept_items("The label `backlog` is used.", "- The label `backlog` is used.", "- backlog order",
+                          "- `backlog.md` has the rules.")
+
+    def test_constructed_marks_without_a_name(self):
+        for item in ("- `backlog` Send reminders.", "- `backlog`", "- `backlog` ****", "- `backlog` ** **",
+                     "- `backlog` **.**", "- `backlog` ** (#23).**", "- `backlog` **(#23)**"):
+            self.reject_items(item, expect=["bold"])
+
+    def test_constructed_name_over_two_lines(self):
+        self.reject_items("- `backlog` **Send reminders by", "  text message.** Why.", expect=["one line"])
+
+    def test_constructed_wrong_numbers(self):
+        for name in ("Export the report #23.", "Export (#23) the report.", "Export the report (#abc).",
+                     "Export the report (23, #4)."):
+            self.reject_items(f"- `backlog` **{name}** Why.", expect=["(#23)"])
+
+    def test_constructed_repeated_name(self):
+        self.reject_items("- `backlog` **Export the report.** Why.", "- `backlog` **Export the report (#23).** Why.",
+                          expect=["Export the report", "twice"])
+
+
+class BacklogTest(CheckerTestCase):
+    """Marked work on a git reference against the entries on GitHub."""
+
+    PATH = "spec/0001-topic.md"
+    NAME = "Export the report"
+    LINE = f"- Source: [{PATH}](https://github.com/octo/shelf/blob/main/{PATH}): {NAME}"
+
+    def setUp(self):
+        super().setUp()
+        self.git("init", "-q", "-b", "main")
+        self.commit(f"- `backlog` **{self.NAME} (#23).** Why it waits.")
+
+    def git(self, *args):
+        subprocess.run(["git", "-c", "user.name=T", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false",
+                        *args], check=True, cwd=self.tmp)
+
+    def commit(self, text):
+        (self.tmp / "spec").mkdir(exist_ok=True)
+        self.write(self.PATH, artifact("spec").replace("Some text.", text, 1))
+        self.git("add", ".")
+        self.git("commit", "-q", "-m", "change")
+
+    def arguments(self, *bodies, ref="main"):
+        lines = [json.dumps({"number": number, "state": state, "body": body})
+                 for number, (state, body) in enumerate(bodies, start=1)]
+        return ["backlog", "--entries", self.write("entries", "\n".join(lines)), "--ref", ref,
+                "--repository", "octo/shelf"]
+
+    def accept(self, *bodies):
+        self.assert_passes(*self.arguments(*bodies), cwd=self.tmp)
+
+    def reject(self, *bodies, expect=(LINE,), problems=1):
+        self.assert_fails(*self.arguments(*bodies), expect=expect, problems=problems, cwd=self.tmp)
+
+    def test_accepts_a_source_in_an_open_or_closed_entry(self):
+        for state in ("open", "closed"):
+            with self.subTest(state=state):
+                self.accept(("open", None), (state, f"What it is.\n\n{self.LINE}\n\n---\n_Footer_"))
+
+    def test_accepts_windows_line_ends(self):
+        self.accept(("open", f"What it is.\r\n\r\n{self.LINE}\r\nMore."))
+
+    def test_accepts_unusual_line_separators_in_a_body(self):
+        arguments = self.arguments()
+        self.write("entries", json.dumps({"body": f"One\u2028two\n{self.LINE}"}, ensure_ascii=False) + "\n")
+        self.assert_passes(*arguments, cwd=self.tmp)
+
+    def test_accepts_a_mark_that_is_only_in_the_working_copy(self):
+        self.write(self.PATH, artifact("spec", content="- `backlog` **Something new.** Why."))
+        self.accept(("open", self.LINE))
+
+    def test_accepts_no_marks(self):
+        self.commit("Nothing waits.")
+        self.accept()
+
+    def test_works_from_any_folder(self):
+        self.assert_passes(*self.arguments(("open", self.LINE)), cwd=self.tmp / "spec")
+
+    def test_constructed_no_entry(self):
+        self.reject(expect=[self.LINE, self.PATH, "#23", "conventions/backlog.md"])
+
+    def test_constructed_source_that_does_not_match(self):
+        for old, new in ((self.PATH, "spec/0002-other.md"), (self.NAME, "Export a report"),
+                         ("blob/main", "blob/topic"), ("octo/shelf", "octo/other")):
+            with self.subTest(new=new):
+                self.reject(("open", self.LINE.replace(old, new)))
+
+    def test_constructed_every_missing_item_is_a_problem(self):
+        self.commit("- `backlog` **One.** Why.\n- `backlog` **Two.** Why.")
+        self.reject(expect=["): One", "): Two"], problems=2)
+
+    def test_constructed_entries_that_are_not_json(self):
+        for text in ("gh: Not Found (HTTP 404)", "[]", '{"number": 1}\noops'):
+            with self.subTest(text=text):
+                arguments = self.arguments()
+                self.write("entries", text)
+                self.assert_fails(*arguments, expect=["JSON"], cwd=self.tmp)
+
+    def test_constructed_unknown_reference(self):
+        self.assert_fails(*self.arguments(ref="origin/main"), expect=["origin/main", "git fetch"], cwd=self.tmp)
 
 
 class SkillTest(CheckerTestCase):

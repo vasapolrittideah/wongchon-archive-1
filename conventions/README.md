@@ -7,6 +7,7 @@ need:
 - [Branch names](./branches.md)
 - [Pull requests](./pull-requests.md)
 - [Artifacts](./artifacts.md)
+- [Backlog](./backlog.md)
 - [Merging](./merging.md)
 
 ## What enforces each rule
@@ -35,7 +36,11 @@ that need judgment.
 | One change shares one number and slug across its artifacts | Checker: CI |
 | An artifact has the title and exactly the `##` headings of its [template](./templates/), in order | Checker: CI |
 | Every section of an artifact has text | Checker: CI |
+| The mark for work that is put off has the right form, and a name once in an artifact | Checker: CI |
+| Every marked item on `main` is in the backlog | Checker: CI, when a PR adds an intent |
 | Every file that a skill or an agent names exists | Checker: CI |
+| Only people with triage access put work in the backlog | GitHub: only they can add a label |
+| A backlog entry closes when its intent merges | GitHub, from `Closes #N` in the PR body |
 | Squash merge is the only merge method | GitHub setting |
 | Nobody pushes to `main` directly | Branch protection. The hook for agents |
 | An agent force-pushes only with `--force-with-lease` | Checker: hook |
@@ -45,6 +50,9 @@ that need judgment.
 | Scope names the area changed | Prose: judgment |
 | A new artifact takes the next free number | Prose: open PRs can hold numbers that are not on `main` |
 | A detail goes in the spec or the plan, by the line in [`artifacts.md`](./artifacts.md) | Prose: judgment |
+| Work that waits is marked, and work that is not planned is not | Prose: judgment. The merge approves it |
+| The PR of an intent that starts from an entry has `Closes #N` | Prose: a tool cannot know where an intent came from |
+| An agent asks before it adds or drops other work in the backlog | Prose: GitHub cannot tell an agent from the account it uses |
 | An approved artifact changes through a PR to the same file | Prose: judgment |
 | Keep a PR small | Prose: judgment |
 | `## Verification` shows what was run and its result | Prose: judgment |

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check commits, branches, pull requests, artifacts, and skills against the conventions.
+"""Check commits, branches, pull requests, artifacts, skills, and the backlog against the conventions.
 
 Exits 0 when every rule holds. Otherwise prints one line per problem to stderr,
 each with a fix, and exits 1. `claude-hook` exits 2 instead, because Claude Code
@@ -32,6 +32,9 @@ CODE_SPAN = re.compile(r"`[^`\n]*`")
 LINK = re.compile(r"\]\((?P<target>[^)\s]+)")
 URL = re.compile(r"[a-z][a-z0-9+.-]*:")
 REPOSITORY_PATH = re.compile(r"(?<![\w./-])(?:conventions|scripts)/[\w./-]*\w")
+MARK = re.compile(r"\s*[-*+]\s+`backlog`(?P<rest>.*)")
+MARK_NAME = re.compile(r"\s+\*\*(?P<name>.*?\S)??\s*(?P<number>\(#\d+\))?\.?\*\*(?!\*).*")
+WRONG_NUMBER = re.compile(r"#\d|\(#")
 SESSION_LINK = re.compile(r"claude\.ai/code/session_")
 AUTOSQUASH = "GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash origin/main"
 
@@ -153,9 +156,13 @@ def check_pr(title, body, subjects):
     return problems
 
 
+def without_comments(text):
+    return COMMENT_BLOCK.sub(lambda match: "\n" * match[0].count("\n"), text)
+
+
 def read_sections(text):
     """Return the title line, and a (heading, has content) pair for each second-level heading."""
-    text = COMMENT_BLOCK.sub(lambda match: "\n" * match[0].count("\n"), text)
+    text = without_comments(text)
     title, sections = text.partition("\n")[0], []
     for (_, line), raw in zip(prose_lines(text), text.splitlines()):
         if line.startswith("## "):
@@ -165,12 +172,41 @@ def read_sections(text):
     return title, sections
 
 
+def read_marks(text):
+    """Return (name, number) for each item that puts work off, and the lines with a broken mark."""
+    marks, unreadable = [], []
+    for number, line in prose_lines(without_comments(text)):
+        mark = MARK.fullmatch(line)
+        if not mark:
+            continue
+        match = MARK_NAME.fullmatch(mark["rest"])
+        if match and match["name"] and not WRONG_NUMBER.search(match["name"]):
+            marks.append((match["name"], match["number"]))
+        else:
+            unreadable.append(number)
+    return marks, unreadable
+
+
+def check_marks(path, text):
+    marks, unreadable = read_marks(text)
+    problems = [problem("backlog mark", f'line {number} of "{path}" has no name that can be read',
+                        "write the name in bold on one line, with a number only at its end, "
+                        "such as - `backlog` **Export the report (#23).**")
+                for number in unreadable]
+    names = [name for name, _ in marks]
+    for name in dict.fromkeys(name for name in names if names.count(name) > 1):
+        problems.append(problem("backlog mark", f'"{path}" marks "{name}" twice',
+                                "mark each piece of work once, and give different work different names"))
+    return problems
+
+
 def check_artifact_content(path):
     template = f"conventions/templates/{path.parts[0]}.md"
     template_title, template_sections = read_sections(read(TEMPLATES / f"{path.parts[0]}.md"))
     prefix = template_title.partition(": ")[0] + ": "
     expected = [heading for heading, _ in template_sections]
-    title, sections = read_sections(read(path))
+    text = read(path)
+    title, sections = read_sections(text)
     headings = [heading for heading, _ in sections]
 
     problems = []
@@ -192,7 +228,7 @@ def check_artifact_content(path):
     if empty:
         problems.append(problem("artifact content", f'"{path}" has nothing under {", ".join(empty)}',
                                 'write the section, or "None" and the reason'))
-    return problems
+    return problems + check_marks(path, text)
 
 
 def check_artifacts(paths):
@@ -216,6 +252,38 @@ def check_artifacts(paths):
         if len(found) > 1:
             problems.append(problem("artifact slug", f"{slug} has the numbers {', '.join(sorted(found))}",
                                     "use one number for all artifacts of one change"))
+    return problems
+
+
+def git_output(*arguments):
+    """Return what a git command prints, or None when it fails."""
+    result = subprocess.run(["git", *arguments], capture_output=True, encoding="utf-8")
+    return result.stdout if result.returncode == 0 else None
+
+
+def check_backlog(entries, reference, repository):
+    """Check that an entry on GitHub covers all work that the artifacts at a git reference put off."""
+    covered = set()
+    for number, line in enumerate(filter(None, entries.split("\n")), start=1):
+        try:
+            covered.update(source.strip() for source in (json.loads(line)["body"] or "").splitlines())
+        except (ValueError, TypeError, KeyError):
+            return [problem("backlog entries", f"line {number} is not a JSON object with a body",
+                            "read the entries again with the command in conventions/backlog.md")]
+    listing = git_output("ls-tree", "-r", "-z", "--name-only", "--full-tree", reference, "--", *ARTIFACT_FOLDERS)
+    if listing is None:
+        return [problem("backlog", f'git does not know "{reference}"', f"run git fetch origin {MAIN}")]
+    problems = []
+    for path in filter(None, listing.split("\0")):
+        if not path.endswith(".md"):
+            continue
+        marks, _ = read_marks(git_output("show", f"{reference}:{path}"))
+        for name, number in marks:
+            source = f"- Source: [{path}](https://github.com/{repository}/blob/{MAIN}/{path}): {name}"
+            if source not in covered:
+                found = f'"{name}" in "{path}" has no entry' + (f", and its mark names {number}" if number else "")
+                problems.append(problem("backlog", found,
+                                        f'follow conventions/backlog.md, and give its entry the line "{source}"'))
     return problems
 
 
@@ -364,6 +432,10 @@ def main():
     pr.add_argument("--commits-file", required=True, help="one commit subject per line")
     subcommands.add_parser("artifacts").add_argument("paths", nargs="*")
     subcommands.add_parser("skills").add_argument("paths", nargs="*")
+    backlog = subcommands.add_parser("backlog", help="compare work that is put off with the entries on GitHub")
+    backlog.add_argument("--entries", required=True, help="one entry per line, as a JSON object")
+    backlog.add_argument("--ref", required=True, help="the git reference to read the artifacts from")
+    backlog.add_argument("--repository", required=True, help="OWNER/NAME on GitHub")
     subcommands.add_parser("git-command").add_argument("command")
     subcommands.add_parser("claude-hook", help="read a PreToolUse event for Bash from stdin")
     options = parser.parse_args()
@@ -378,6 +450,8 @@ def main():
         problems = check_artifacts(options.paths)
     elif options.subcommand == "skills":
         problems = check_skills(options.paths)
+    elif options.subcommand == "backlog":
+        problems = check_backlog(read(options.entries), options.ref, options.repository)
     elif options.subcommand == "git-command":
         problems = check_git_command(options.command)
     else:

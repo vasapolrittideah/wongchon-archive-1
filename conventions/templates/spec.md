@@ -11,7 +11,8 @@ repeating it. -->
 ## Goals and non-goals
 
 <!-- The goals, numbered G1, G2, and so on, each traced to the intent. Then the
-non-goals: what could reasonably be a goal but is not. -->
+non-goals: what could reasonably be a goal but is not. Mark work that is put off, as
+conventions/backlog.md says. -->
 
 ## Design
 

@@ -17,7 +17,8 @@ and the plan's proof build on this list. -->
 
 ## Out of scope
 
-<!-- What a reader could expect from this change but will not get, and why. -->
+<!-- What a reader could expect from this change but will not get, and why. Mark work
+that is put off, as conventions/backlog.md says. -->
 
 ## Affected users and systems
 

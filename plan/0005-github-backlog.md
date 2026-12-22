@@ -103,7 +103,7 @@ What happens if a trial in PR A fails:
 |---|---|
 | Create the label | The originator creates it by hand. Then continue. |
 | Create, edit, close, or reopen an issue | Stop. Propose a change to the spec. |
-| Run a failed CI check again | The conventions page says to edit the PR body instead. |
+| Run a failed CI check again | The conventions page says to edit the PR body instead. This happened: GitHub refused with HTTP 403, and an edit of the body started a new run. |
 | Close an issue through a merge | PR B adds a step: when the agent updates the list, it closes each entry whose intent is on `main`. |
 
 The trial comes first because the whole design depends on it. PR A comes before PR B because
@@ -136,6 +136,7 @@ intent from an entry.
 |---|---|
 | **The riskiest step:** a cloud session may not be allowed to write issues. Only reading was tried. | It is the first step, before any code. |
 | The list of entries is empty or cut short because a command failed. All work then looks new, and the agent creates duplicates. | The page says to stop when the `gh api` command fails, and to look for the same work by title before creating an entry. A line that is not JSON is an error. |
+| GitHub lists a new entry only after some seconds. Seen while the first entries were created. An agent that checks at once could add the work again. | The page says to wait and read again, and never to create a second entry for an item that was just added. |
 | CI compares with an old `main` after a run is started again. | The job checks out again on each run, and the step prints the commit of `main` that it used. |
 | An agent compares with an old `main` and misses new marks. | The page starts with `git fetch origin main`, and CI catches the rest. |
 | Between PR A and PR B, an agent starts an intent and its skill does not know the list. | CI fails and names the page. Nothing else breaks. |
