@@ -332,6 +332,69 @@ class ArtifactTest(CheckerTestCase):
         self.assertIn("no ## Dangers", output)
 
 
+class SkillTest(CheckerTestCase):
+    def skill(self, text):
+        folder = self.tmp / "skills" / "write-intent"
+        shared = self.tmp / "skills" / "shared"
+        folder.mkdir(parents=True, exist_ok=True)
+        shared.mkdir(exist_ok=True)
+        (shared / "steps.md").write_text("# Steps\n", encoding="utf-8")
+        (folder / "SKILL.md").write_text(text, encoding="utf-8")
+        return str(folder / "SKILL.md")
+
+    def accept(self, text):
+        self.assert_passes("skills", self.skill(text))
+
+    def reject(self, text, expect, problems=1):
+        self.assert_fails("skills", self.skill(text), expect=["SKILL.md", *expect], problems=problems)
+
+    def test_every_skill_and_agent_in_the_repository_passes(self):
+        paths = subprocess.run(["git", "ls-files", ".claude/skills", ".claude/agents"],
+                               capture_output=True, text=True, check=True, cwd=ROOT).stdout.split()
+        self.assertIn(".claude/skills/shared/steps.md", paths)
+        self.assertIn(".claude/agents/fresh-reader.md", paths)
+        self.assert_passes("skills", *paths)
+
+    def test_accepts_files_that_exist(self):
+        self.accept("Follow [the steps](../shared/steps.md) and [a part](../shared/steps.md#ask).\n"
+                    "Read `conventions/artifacts.md` and conventions/templates/.\n\n"
+                    "```bash\npython3 scripts/check_conventions.py --help\n```\n")
+
+    def test_accepts_the_repository_path_at_the_end_of_a_sentence(self):
+        self.accept("The rules are in conventions/artifacts.md.\n")
+
+    def test_ignores_placeholders_urls_anchors_and_examples(self):
+        self.accept("Write `intent/NNNN-slug.md`. See [the site](https://example.com/conventions/no.md),\n"
+                    "[a mail](mailto:a@example.com), [above](#steps), and `[text](missing.md)`.\n\n"
+                    "```\n[text](missing.md)\n```\n")
+
+    def test_checks_paths_from_any_folder(self):
+        self.assert_passes("skills", self.skill("Read `conventions/artifacts.md`.\n"), cwd=self.tmp)
+
+    def test_ignores_files_that_are_not_markdown(self):
+        self.assert_passes("skills", self.write("run.sh", "cat conventions/missing.md\n"))
+
+    def test_accepts_no_paths(self):
+        self.assert_passes("skills")
+
+    def test_constructed_missing_relative_link(self):
+        self.reject("Follow [the steps](../shared/procedure.md#ask).\n", ['"../shared/procedure.md"'])
+
+    def test_constructed_missing_convention(self):
+        self.reject("Read `conventions/templates/idea.md` first.\n", ['"conventions/templates/idea.md"'])
+
+    def test_constructed_missing_script_in_a_code_block(self):
+        self.reject("```bash\npython3 scripts/check_skills.py --all\n```\n", ['"scripts/check_skills.py"'])
+
+    def test_constructed_missing_file_named_twice_is_one_problem(self):
+        self.reject("Read `conventions/idea.md`. Then read `conventions/idea.md` again.\n",
+                    ['"conventions/idea.md"'])
+
+    def test_constructed_every_missing_file_is_a_problem(self):
+        self.reject("Read [this](missing.md) and `conventions/idea.md`.\n",
+                    ['"missing.md"', '"conventions/idea.md"'], problems=2)
+
+
 class GitCommandTest(CheckerTestCase):
     def setUp(self):
         super().setUp()

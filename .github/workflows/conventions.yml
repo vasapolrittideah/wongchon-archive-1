@@ -54,3 +54,7 @@ jobs:
       - name: Artifacts
         if: ${{ !cancelled() }}
         run: git ls-files -z intent spec plan | xargs -0 python3 scripts/check_conventions.py artifacts
+
+      - name: Skills
+        if: ${{ !cancelled() }}
+        run: git ls-files -z .claude/skills .claude/agents | xargs -0 python3 scripts/check_conventions.py skills

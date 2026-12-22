@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check commits, branches, pull requests, and artifacts against the conventions.
+"""Check commits, branches, pull requests, artifacts, and skills against the conventions.
 
 Exits 0 when every rule holds. Otherwise prints one line per problem to stderr,
 each with a fix, and exits 1. `claude-hook` exits 2 instead, because Claude Code
@@ -20,13 +20,18 @@ MAIN = "main"
 ENVIRONMENT_BRANCH_PREFIXES = ("claude/",)
 PR_HEADINGS = ("## Why", "## What changed", "## Verification")
 ARTIFACT_FOLDERS = ("intent", "spec", "plan")
-TEMPLATES = Path(__file__).resolve().parent.parent / "conventions" / "templates"
+REPOSITORY = Path(__file__).resolve().parent.parent
+TEMPLATES = REPOSITORY / "conventions" / "templates"
 
 SUBJECT = re.compile(rf"(?:{'|'.join(TYPES)})(?:\([a-z0-9][a-z0-9._/-]*\))?!?: (?P<text>\S.*)")
 BRANCH = re.compile(rf"(?:{'|'.join(TYPES)})/[a-z0-9]+(?:-[a-z0-9]+)*")
 ARTIFACT = re.compile(r"(?P<number>\d{4})-(?P<slug>[a-z0-9]+(?:-[a-z0-9]+)*)\.md")
 TRAILER = re.compile(r"[A-Za-z][A-Za-z0-9-]*: \S.*")
 COMMENT_BLOCK = re.compile(r"^ {0,3}<!--.*?-->", re.MULTILINE | re.DOTALL)
+CODE_SPAN = re.compile(r"`[^`\n]*`")
+LINK = re.compile(r"\]\((?P<target>[^)\s]+)")
+URL = re.compile(r"[a-z][a-z0-9+.-]*:")
+REPOSITORY_PATH = re.compile(r"(?<![\w./-])(?:conventions|scripts)/[\w./-]*\w")
 SESSION_LINK = re.compile(r"claude\.ai/code/session_")
 AUTOSQUASH = "GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash origin/main"
 
@@ -214,6 +219,24 @@ def check_artifacts(paths):
     return problems
 
 
+def check_skills(paths):
+    """Check that every file that a skill or an agent names exists."""
+    problems = []
+    for path in map(Path, paths):
+        if path.suffix != ".md":
+            continue
+        text = read(path)
+        prose = CODE_SPAN.sub("", "\n".join(line for _, line in prose_lines(text)))
+        targets = [match["target"].partition("#")[0] for match in LINK.finditer(prose)]
+        named = [(target, path.parent) for target in targets if target and not URL.match(target)]
+        named += [(name, REPOSITORY) for name in REPOSITORY_PATH.findall(text)]
+        for name, folder in dict.fromkeys(named):
+            if not (folder / name).exists():
+                problems.append(problem("skill file", f'"{path}" names "{name}", which does not exist',
+                                        "correct the path, or update the skill when you move or remove a file"))
+    return problems
+
+
 HEREDOC = r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n(.*?)(?:^|\n)\s*\2(?=\s|\)|$)"
 SUBSTITUTED_HEREDOC = re.compile(r"\$\(\s*cat\s+" + HEREDOC + r"\s*\)", re.DOTALL)
 PLAIN_HEREDOC = re.compile(HEREDOC, re.DOTALL)
@@ -340,6 +363,7 @@ def main():
     pr.add_argument("--body-file", required=True)
     pr.add_argument("--commits-file", required=True, help="one commit subject per line")
     subcommands.add_parser("artifacts").add_argument("paths", nargs="*")
+    subcommands.add_parser("skills").add_argument("paths", nargs="*")
     subcommands.add_parser("git-command").add_argument("command")
     subcommands.add_parser("claude-hook", help="read a PreToolUse event for Bash from stdin")
     options = parser.parse_args()
@@ -352,6 +376,8 @@ def main():
         problems = check_pr(options.title, read(options.body_file), read(options.commits_file).splitlines())
     elif options.subcommand == "artifacts":
         problems = check_artifacts(options.paths)
+    elif options.subcommand == "skills":
+        problems = check_skills(options.paths)
     elif options.subcommand == "git-command":
         problems = check_git_command(options.command)
     else:
