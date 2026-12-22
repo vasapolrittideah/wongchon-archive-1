@@ -74,7 +74,7 @@ Wongchon is done for a first release when an adopter can:
 - **Standards:** base conventions on existing standards where one exists, such as
   Conventional Commits.
 - **Dogfooding:** Wongchon develops itself under its own rules, starting with the
-  temporary [v0 conventions](../CONVENTIONS.md).
+  temporary [v0 conventions](https://github.com/vasapolrittideah/wongchon/blob/13cca1b/CONVENTIONS.md).
 
 ## Open questions
 

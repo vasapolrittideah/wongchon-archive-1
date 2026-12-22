@@ -4,6 +4,8 @@ Fixtures hold real violations from this repository's history. A test whose name
 contains "constructed" covers a rule that nobody has broken here yet.
 """
 
+import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -13,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CHECKER = ROOT / "scripts" / "check_conventions.py"
 FIXTURES = ROOT / "tests" / "fixtures"
-LAST_V0_COMMIT = "28c8248"
+LAST_V0_COMMIT = "13cca1b"
 
 GOOD_TITLE = "docs(intent): propose the workflow conventions intent"
 GOOD_BODY = """## Why
@@ -298,6 +300,30 @@ class GitCommandTest(CheckerTestCase):
     def test_heredoc_text_is_not_a_command(self):
         self.allow("cat > notes <<'EOF'\ngit push origin main\nIt's fine.\nEOF")
         self.block("cat > notes <<'EOF'\nIt's fine.\nEOF\ngit push origin main", "main")
+
+
+class ClaudeHookTest(CheckerTestCase):
+    """Runs the command in .claude/settings.json the way Claude Code runs it."""
+
+    def hook(self, command):
+        settings = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))
+        (group,) = settings["hooks"]["PreToolUse"]
+        (handler,) = group["hooks"]
+        self.assertEqual((group["matcher"], handler["if"]), ("Bash", "Bash(git *)"))
+        argv = [handler["command"], *handler["args"]]
+        argv = [part.replace("${CLAUDE_PROJECT_DIR}", str(ROOT)) for part in argv]
+        event = {"tool_name": "Bash", "tool_input": {"command": command}}
+        result = subprocess.run(argv, input=json.dumps(event), capture_output=True, text=True,
+                                cwd=self.tmp, env={**os.environ, "CLAUDE_PROJECT_DIR": str(ROOT)})
+        return result.returncode, result.stderr
+
+    def test_allows_a_good_command(self):
+        self.assertEqual(self.hook('git commit -m "docs: add it"'), (0, ""))
+
+    def test_constructed_bad_command_exits_2_with_the_fix(self):
+        code, output = self.hook('git commit -m "Bad message"')
+        self.assertEqual(code, 2)
+        self.assertIn("Fix: ", output)
 
 
 if __name__ == "__main__":

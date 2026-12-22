@@ -92,7 +92,7 @@ only the one for its current task.
 | A PR has exactly one commit when it merges; `fixup!` commits fail the check | Checker: CI. The failure says to run `git rebase --autosquash` |
 | PR body has `## Why`, `## What changed`, and `## Verification`, in order | Checker: CI. Template: `.github/pull_request_template.md` |
 | PR body has no hard-wrapped lines and no agent session link | Checker: CI |
-| Artifacts are `intent/`, `spec/`, or `plan/` files named `NNNN-slug.md` | Checker: CI on the changed files |
+| Artifacts are `intent/`, `spec/`, or `plan/` files named `NNNN-slug.md` | Checker: CI on all artifact files |
 | One change shares one number and slug across its artifacts | Checker: CI |
 | Squash merge is the only merge method | GitHub setting (already set) |
 | Nobody pushes to `main` directly | GitHub branch protection, and the hook for agents |
@@ -112,6 +112,7 @@ check_conventions.py branch <name>
 check_conventions.py pr --title <title> --body-file <file> --commits-file <file>
 check_conventions.py artifacts <path>...
 check_conventions.py git-command <command>
+check_conventions.py claude-hook
 ```
 
 - It exits 0 on success. On failure it exits 1 and prints one line per problem:
@@ -120,15 +121,18 @@ check_conventions.py git-command <command>
 - `git-command` reads the command that the agent is about to run. It checks the
   message of `git commit -m` or `-F`, blocks `git push` to `main`, and blocks
   `--force` without `--force-with-lease`.
+- `claude-hook` reads a hook event from stdin and checks its command in the same
+  way. It exits 2 on failure, because exit code 1 does not block a Claude Code
+  tool call.
 - It uses only the Python 3 standard library, so CI and the hook need no install
   step.
 
 ### Claude Code hook
 
 `.claude/settings.json` adds a `PreToolUse` hook with matcher `Bash` and the
-filter `Bash(git *)`. It passes the command to
-`check_conventions.py git-command`. On failure the hook exits 2, so Claude Code
-blocks the call and shows the checker's message to the agent.
+filter `Bash(git *)`. It runs `check_conventions.py claude-hook`. On failure the
+hook exits 2, so Claude Code blocks the call and shows the checker's message to
+the agent.
 
 ### CI
 
@@ -137,7 +141,8 @@ blocks the call and shows the checker's message to the agent.
 
 1. runs the tests, then
 2. checks every commit in the PR, the head branch name, the PR title and body,
-   and the changed artifact files.
+   and all artifact files. A new file can clash with one already on `main`, so
+   checking only the changed files would miss it.
 
 The `edited` event matters: changing the PR title or body reruns the check.
 

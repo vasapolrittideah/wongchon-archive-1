@@ -8,7 +8,7 @@
 ## Problem
 
 Wongchon develops itself under the temporary
-[v0 conventions](../CONVENTIONS.md). v0 was written by hand to get started, and
+[v0 conventions](https://github.com/vasapolrittideah/wongchon/blob/13cca1b/CONVENTIONS.md). v0 was written by hand to get started, and
 it has four problems:
 
 - **Nothing enforces it.** Every rule is prose. An agent follows a rule only if
@@ -18,7 +18,7 @@ it has four problems:
   will grow with every new rule.
 - **One rule cannot hold.** After a squash merge, git no longer reads
   `Claude-Session:` as a trailer. See the open questions in
-  [`ROADMAP.md`](../ROADMAP.md).
+  [`ROADMAP.md`](https://github.com/vasapolrittideah/wongchon/blob/13cca1b/ROADMAP.md).
 - **It has gaps found in use.** For example, it does not say that a PR title and
   its commit subject must match.
 
