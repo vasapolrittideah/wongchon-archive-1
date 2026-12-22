@@ -3,7 +3,6 @@
 - Intent: [`intent/0002-workflow-conventions.md`](../intent/0002-workflow-conventions.md)
 - Spec: [`spec/0002-workflow-conventions.md`](../spec/0002-workflow-conventions.md)
 - Drafted by: Claude
-- Status: Proposed. Merging this file to `main` approves it.
 
 The work lands in two PRs after this plan, plus manual GitHub settings. Each PR
 has one commit and passes the checks that exist when it merges.
@@ -14,9 +13,28 @@ has one commit and passes the checks that exist when it merges.
 
 | File | Change |
 |---|---|
-| `scripts/check_conventions.py` | New. The checker with the five subcommands in the spec. |
+| `scripts/check_conventions.py` | New. The checker with the six subcommands below. |
 | `tests/test_check_conventions.py` | New. `unittest` tests, standard library only. |
 | `tests/fixtures/` | New. Real past violations from this repository, one file each. |
+
+The checker has one subcommand per subject:
+
+```
+check_conventions.py commit-msg <file>
+check_conventions.py branch <name>
+check_conventions.py pr --title <title> --body-file <file> --commits-file <file>
+check_conventions.py artifacts <path>...
+check_conventions.py git-command <command>
+check_conventions.py claude-hook
+```
+
+- It exits 0 on success. On failure it exits 1 and prints one line per problem.
+- `git-command` reads the command that the agent is about to run. It checks the
+  message of `git commit -m` or `-F`, blocks `git push` to `main`, and blocks
+  `--force` without `--force-with-lease`.
+- `claude-hook` reads a hook event from stdin and checks its command in the same
+  way. It exits 2 on failure, because exit code 1 does not block a Claude Code
+  tool call.
 
 ### PR B: enforcement and the new conventions
 
@@ -25,8 +43,8 @@ has one commit and passes the checks that exist when it merges.
 | `conventions/README.md` | New. Index and the rule table from the spec. |
 | `conventions/commits.md`, `branches.md`, `pull-requests.md`, `artifacts.md`, `merging.md` | New. One topic each, moved from `CONVENTIONS.md` and updated by the spec. |
 | `CLAUDE.md` | New. Under one page: the test command, the checker, and links to `conventions/`. |
-| `.claude/settings.json` | New. The `PreToolUse` hook on `Bash(git *)`. |
-| `.github/workflows/conventions.yml` | New. Tests and checks on `pull_request` events, `contents: read`. |
+| `.claude/settings.json` | New. The `PreToolUse` hook with matcher `Bash` and filter `Bash(git *)`. It runs `check_conventions.py claude-hook`. |
+| `.github/workflows/conventions.yml` | New. Tests and checks on the `pull_request` events `opened`, `edited`, `synchronize`, and `reopened`, with `contents: read`. The `edited` event reruns the check when the PR title or body changes. |
 | `.github/pull_request_template.md` | New. The three PR headings. |
 | `.github/CODEOWNERS` | New. `@vasapolrittideah` for `conventions/`, `scripts/`, `.claude/`, and `.github/`. |
 | `CONVENTIONS.md` | Deleted. |

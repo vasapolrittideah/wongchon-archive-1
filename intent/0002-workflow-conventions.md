@@ -2,7 +2,6 @@
 
 - Author: vasapolrittideah (originator and product owner)
 - Drafted by: Claude, from the decisions made while bootstrapping
-- Status: Proposed. Merging this file to `main` accepts it.
 - Parent: [`0001-wongchon-foundation.md`](./0001-wongchon-foundation.md)
 
 ## Problem
@@ -43,6 +42,12 @@ Done when:
    mistake in this repository,
 3. `CONVENTIONS.md` is replaced in the same PR, and
 4. the next PR after the merge follows the new conventions.
+
+## Out of scope
+
+- **Templates for the intent, the spec, and the plan.** This change covers only the
+  topics that v0 covers.
+- **The plugin package.** Adopters receive these conventions in a later release.
 
 ## Affected users and systems
 

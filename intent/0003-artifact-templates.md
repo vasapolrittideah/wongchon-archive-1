@@ -2,7 +2,6 @@
 
 - Author: vasapolrittideah (originator and product owner)
 - Drafted by: Claude, from the roadmap and the originator's decisions
-- Status: Proposed. Merging this file to `main` accepts it.
 - Parent: [`0001-wongchon-foundation.md`](./0001-wongchon-foundation.md)
 
 ## Problem
@@ -54,7 +53,7 @@ Done when:
    and its trade-offs, and
 5. the spec and plan for this change follow the templates they propose.
 
-Out of scope:
+## Out of scope
 
 - **Skills that write the artifacts.** They come next, as change 0004, with ideas
   from [agent-skills](https://github.com/addyosmani/agent-skills) by Addy Osmani.
