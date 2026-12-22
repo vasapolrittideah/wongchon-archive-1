@@ -33,6 +33,7 @@ that need judgment.
 | A PR has one commit when it merges, with no `fixup!` commits | Checker: CI |
 | PR body has the three headings in order | Checker: CI |
 | PR body has no hard-wrapped lines and no agent session link | Checker: CI |
+| PR body has no two horizontal lines in a row | Checker: CI |
 | A PR has exactly one kind, the one that its title gives | Checker: CI |
 | A PR that is not for an artifact has exactly the areas of its files | Checker: CI |
 | An artifact's PR has at least the areas of its files | Checker: CI |

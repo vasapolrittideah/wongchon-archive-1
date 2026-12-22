@@ -199,6 +199,18 @@ class PullRequestTest(CheckerTestCase):
         self.assert_fails(*self.pr(body=self.fixture("pr1-session-link-body.md")),
                           expect=["session link", "commit"])
 
+    def test_pr44_two_horizontal_lines_at_the_end(self):
+        for own in ("---\n\n---\n", "***\n---\n", "- - -\n\n\n---\n"):
+            with self.subTest(own=own):
+                self.assert_fails(*self.pr(body=GOOD_BODY.replace("---\n_Generated", f"{own}_Generated")),
+                                  expect=["horizontal line"])
+
+    def test_accepts_horizontal_lines_with_content_between(self):
+        for content in ("Text.", "```\ncode\n```"):
+            with self.subTest(content=content):
+                self.assert_passes(*self.pr(body=GOOD_BODY.replace("---\n_Generated",
+                                                                   f"---\n\n{content}\n\n---\n_Generated")))
+
     def test_constructed_bad_title(self):
         self.assert_fails(*self.pr(title="Add it", commits="Add it\n"), expect=["PR title"])
 
