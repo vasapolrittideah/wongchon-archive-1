@@ -27,6 +27,9 @@ proposed.
 - Every section has text. When a section does not apply, write "None" and the
   reason. The template's comments do not count as text.
 
+- Work that is put off has the mark from [`backlog.md`](./backlog.md), in the right
+  form, and once in an artifact.
+
 Run this after `git add` and before you commit:
 
 ```bash
@@ -37,8 +40,8 @@ git ls-files -z intent spec plan | xargs -0 python3 scripts/check_conventions.py
 
 - A new change takes the number after the highest one in use in any of the three
   folders. Check open PRs too.
-- Copy the template, and replace each comment with your text. The headings stay in
-  English, and the text can be in any language.
+- Copy the template, and replace each comment with your text. The headings and the
+  mark `backlog` stay in English, and the text can be in any language.
 - Put a detail in the spec if changing it changes a trade-off or something a user
   relies on. Otherwise put it in the plan. For example, "CI is the authority, and
   the hook gives early feedback" is a spec decision. The hook's settings belong in

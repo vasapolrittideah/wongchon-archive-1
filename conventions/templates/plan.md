@@ -19,7 +19,8 @@ be checked. -->
 
 ## Risks
 
-<!-- What could break, which step is the riskiest, and how each risk is reduced. -->
+<!-- What could break, which step is the riskiest, and how each risk is reduced. Mark
+work that is put off, as conventions/backlog.md says. -->
 
 ## Proof
 
