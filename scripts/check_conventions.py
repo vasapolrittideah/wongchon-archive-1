@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check commits, branches, pull requests, artifacts, skills, and the backlog against the conventions.
+"""Check commits, branches, pull requests, labels, artifacts, skills, and the backlog against the conventions.
 
 Exits 0 when every rule holds. Otherwise prints one line per problem to stderr,
 each with a fix, and exits 1. `claude-hook` exits 2 instead, because Claude Code
@@ -23,7 +23,20 @@ ARTIFACT_FOLDERS = ("intent", "spec", "plan")
 REPOSITORY = Path(__file__).resolve().parent.parent
 TEMPLATES = REPOSITORY / "conventions" / "templates"
 
-SUBJECT = re.compile(rf"(?:{'|'.join(TYPES)})(?:\([a-z0-9][a-z0-9._/-]*\))?!?: (?P<text>\S.*)")
+# conventions/labels.md says what each kind and each area means.
+KIND_OF_TYPE = {"feat": "feature", "fix": "bug"}
+KIND = "kind: "
+KINDS = tuple(KIND + kind for kind in (*ARTIFACT_FOLDERS, *KIND_OF_TYPE.values(), "maintenance"))
+# The first area with a matching path is the area of a file.
+AREA_PATHS = {
+    "area: skills": (".claude/skills/", ".claude/agents/", ".claude/evals/", ".claude/.claude-plugin/",
+                     "scripts/second_judge.py", "tests/test_second_judge.py"),
+    # CONVENTIONS.md held the conventions before change 0002, so only old PRs have it.
+    "area: conventions": ("conventions/", ".github/pull_request_template.md", "CONVENTIONS.md"),
+    "area: checker": ("scripts/", "tests/", ".github/workflows/", ".claude/settings.json"),
+}
+
+SUBJECT = re.compile(rf"(?P<type>{'|'.join(TYPES)})(?:\((?P<scope>[a-z0-9][a-z0-9._/-]*)\))?!?: (?P<text>\S.*)")
 BRANCH = re.compile(rf"(?:{'|'.join(TYPES)})/[a-z0-9]+(?:-[a-z0-9]+)*")
 ARTIFACT = re.compile(r"(?P<number>\d{4})-(?P<slug>[a-z0-9]+(?:-[a-z0-9]+)*)\.md")
 TRAILER = re.compile(r"[A-Za-z][A-Za-z0-9-]*: \S.*")
@@ -153,6 +166,40 @@ def check_pr(title, body, subjects):
     if SESSION_LINK.search(body):
         problems.append(problem("PR body", "it has an agent session link",
                                 "remove the link; the commit already carries it"))
+    return problems
+
+
+def file_area(path):
+    return next((area for area, prefixes in AREA_PATHS.items() if path.startswith(prefixes)), None)
+
+
+def expected_labels(title, files):
+    """Return the labels that the title and the files of a PR give, or the problems that prevent it."""
+    problems = check_subject(title, "PR title")
+    if not files:
+        problems.append(problem("PR files", "the list has no files", "run the command that lists them again"))
+    if problems:
+        return [], problems
+    match = SUBJECT.fullmatch(title)
+    kind = match["scope"] if match["scope"] in ARTIFACT_FOLDERS else KIND_OF_TYPE.get(match["type"], "maintenance")
+    found = {file_area(path) for path in files}
+    return [KIND + kind, *(area for area in AREA_PATHS if area in found)], []
+
+
+def check_labels(title, files, labels):
+    expected, problems = expected_labels(title, files)
+    if problems:
+        return problems
+    # A tool cannot judge the subject of an artifact, so its PR can have any other area.
+    allowed = {*expected, *(AREA_PATHS if expected[0].removeprefix(KIND) in ARTIFACT_FOLDERS else ())}
+    how = "as conventions/labels.md says; if you cannot set labels, a maintainer's agent does it"
+    problems = [problem("PR labels", f'the PR has no "{label}"', f"add the label {how}")
+                for label in expected if label not in labels]
+    for label in labels:
+        if label.startswith(("kind:", "area:")) and label not in allowed:
+            known = label in KINDS or label in AREA_PATHS
+            found = "does not fit the title or the files of the PR" if known else "is not a label of the conventions"
+            problems.append(problem("PR labels", f'"{label}" {found}', f"remove the label {how}"))
     return problems
 
 
@@ -430,6 +477,10 @@ def main():
     pr.add_argument("--title", required=True)
     pr.add_argument("--body-file", required=True)
     pr.add_argument("--commits-file", required=True, help="one commit subject per line")
+    labels = subcommands.add_parser("labels", help="print the labels of a PR, or check the ones that it has")
+    labels.add_argument("--title", required=True)
+    labels.add_argument("--files-file", required=True, help="one changed file per line")
+    labels.add_argument("--labels-file", help="one label of the PR per line")
     subcommands.add_parser("artifacts").add_argument("paths", nargs="*")
     subcommands.add_parser("skills").add_argument("paths", nargs="*")
     backlog = subcommands.add_parser("backlog", help="compare work that is put off with the entries on GitHub")
@@ -446,6 +497,14 @@ def main():
         problems = check_branch(options.name)
     elif options.subcommand == "pr":
         problems = check_pr(options.title, read(options.body_file), read(options.commits_file).splitlines())
+    elif options.subcommand == "labels":
+        files = read(options.files_file).splitlines()
+        if options.labels_file:
+            problems = check_labels(options.title, files, read(options.labels_file).splitlines())
+        else:
+            labels, problems = expected_labels(options.title, files)
+            for label in labels:
+                print(label)
     elif options.subcommand == "artifacts":
         problems = check_artifacts(options.paths)
     elif options.subcommand == "skills":

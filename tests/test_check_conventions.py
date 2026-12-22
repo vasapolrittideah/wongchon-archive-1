@@ -461,6 +461,106 @@ class BacklogTest(CheckerTestCase):
         self.assert_fails(*self.arguments(ref="origin/main"), expect=["origin/main", "git fetch"], cwd=self.tmp)
 
 
+class LabelTest(CheckerTestCase):
+    """The labels of a PR against its title and its files."""
+
+    SKILL_AND_CHECK = [".claude/skills/write-plan/SKILL.md", ".github/workflows/conventions.yml",
+                       "conventions/README.md", "plan/0004-artifact-skills.md", "scripts/check_conventions.py",
+                       "tests/test_check_conventions.py"]
+    SPEC_TITLE = "docs(spec): let a second model check the eval judge"
+    SPEC = ["spec/0004-artifact-skills.md"]
+
+    def arguments(self, title, files, labels=None):
+        arguments = ["labels", "--title", title, "--files-file", self.write("files", "".join(f"{f}\n" for f in files))]
+        if labels is not None:
+            arguments += ["--labels-file", self.write("labels", "".join(f"{label}\n" for label in labels))]
+        return arguments
+
+    def assert_labels(self, title, files, expected):
+        result = subprocess.run([sys.executable, str(CHECKER), *self.arguments(title, files)],
+                                capture_output=True, text=True, cwd=ROOT)
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+        self.assertEqual(result.stdout.splitlines(), expected)
+        self.assert_passes(*self.arguments(title, files, expected))
+
+    def test_labels_of_past_prs(self):
+        for title, files, expected in (
+            ("docs(roadmap): record the squash merge trailer problem", ["ROADMAP.md"], ["kind: maintenance"]),
+            ("feat(skills): add the spec and plan skills, and check their files", self.SKILL_AND_CHECK,
+             ["kind: feature", "area: skills", "area: conventions", "area: checker"]),
+            (self.SPEC_TITLE, self.SPEC, ["kind: spec"]),
+            ("feat(skills): use the backlog when an intent starts",
+             [".claude/agents/fresh-reader.md", ".claude/evals/mark-intent/case.yaml",
+              ".claude/skills/shared/steps.md", "plan/0005-github-backlog.md"], ["kind: feature", "area: skills"]),
+            ("docs(intent): propose the Wongchon foundation intent",
+             ["CONVENTIONS.md", "ROADMAP.md", "intent/0001-wongchon-foundation.md"],
+             ["kind: intent", "area: conventions"]),
+        ):
+            with self.subTest(title=title):
+                self.assert_labels(title, files, expected)
+
+    def test_kind_of_each_type(self):
+        for title, kind in (("fix(checker): read the last line", "bug"), ("feat!: drop the old hook", "feature"),
+                            ("docs(plan): propose the plan", "plan"), ("chore: tidy up", "maintenance"),
+                            ("docs(intents): rename", "maintenance")):
+            with self.subTest(title=title):
+                self.assert_labels(title, ["ROADMAP.md"], [f"kind: {kind}"])
+
+    def test_area_of_each_file(self):
+        for file, area in ((".claude/.claude-plugin/plugin.json", "skills"), ("scripts/second_judge.py", "skills"),
+                           ("tests/test_second_judge.py", "skills"), (".claude/settings.json", "checker"),
+                           ("tests/fixtures/pr4-artifact-path.txt", "checker"),
+                           (".github/pull_request_template.md", "conventions"), ("CLAUDE.md", None),
+                           (".github/CODEOWNERS", None), ("references/README.md", None),
+                           ("docs/conventions/x.md", None)):
+            with self.subTest(file=file):
+                self.assert_labels("chore: change it", [file],
+                                   ["kind: maintenance"] + ([f"area: {area}"] if area else []))
+
+    def test_ignores_labels_outside_the_groups(self):
+        self.assert_passes(*self.arguments("chore: tidy up", ["ROADMAP.md"],
+                                           ["backlog", "kind: maintenance", "help wanted", "kindness"]))
+
+    def test_accepts_the_subject_of_an_artifact(self):
+        self.assert_passes(*self.arguments(self.SPEC_TITLE, self.SPEC, ["kind: spec", "area: skills"]))
+
+    def test_constructed_wrong_kinds(self):
+        for labels, expect, problems in (([], ['has no "kind: spec"'], 1),
+                                         (["kind: plan"], ['has no "kind: spec"', '"kind: plan"'], 2),
+                                         (["kind: spec", "kind: feature"], ['"kind: feature"'], 1)):
+            with self.subTest(labels=labels):
+                self.assert_fails(*self.arguments(self.SPEC_TITLE, self.SPEC, labels),
+                                  expect=[*expect, "conventions/labels.md"], problems=problems)
+
+    def test_constructed_missing_area(self):
+        self.assert_fails(*self.arguments("feat: add a check", self.SKILL_AND_CHECK,
+                                          ["kind: feature", "area: skills", "area: conventions"]),
+                          expect=['has no "area: checker"', "maintainer"])
+
+    def test_constructed_missing_area_of_a_file_beside_an_artifact(self):
+        self.assert_fails(*self.arguments(self.SPEC_TITLE, [*self.SPEC, "conventions/README.md"],
+                                          ["kind: spec", "area: skills"]), expect=['has no "area: conventions"'])
+
+    def test_constructed_extra_area(self):
+        self.assert_fails(*self.arguments("chore: tidy up", ["ROADMAP.md"], ["kind: maintenance", "area: skills"]),
+                          expect=['"area: skills"', "remove"])
+
+    def test_constructed_unknown_names_in_a_group(self):
+        for label in ("area: evals", "kind:bug", "area:skills"):
+            with self.subTest(label=label):
+                self.assert_fails(*self.arguments(self.SPEC_TITLE, self.SPEC, ["kind: spec", label]),
+                                  expect=[f'"{label}"'])
+
+    def test_constructed_title_or_files_that_give_no_labels(self):
+        for title, files, expect in (("Add a check", ["ROADMAP.md"], "PR title"), ("chore: tidy up", [], "no files")):
+            for labels in (None, ["kind: maintenance"]):
+                with self.subTest(title=title, labels=labels):
+                    arguments = self.arguments(title, files, labels)
+                    self.assert_fails(*arguments, expect=[expect])
+                    result = subprocess.run([sys.executable, str(CHECKER), *arguments], capture_output=True, text=True)
+                    self.assertEqual(result.stdout, "")
+
+
 class SkillTest(CheckerTestCase):
     def skill(self, text):
         folder = self.tmp / "skills" / "write-intent"

@@ -2,7 +2,7 @@ name: Conventions
 
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened]
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
 
 permissions:
   contents: read
@@ -51,6 +51,19 @@ jobs:
           git log --reverse --format=%s "$BASE_SHA..HEAD" > "$RUNNER_TEMP/commits"
           python3 scripts/check_conventions.py pr --title "$PR_TITLE" \
             --body-file "$RUNNER_TEMP/body" --commits-file "$RUNNER_TEMP/commits"
+
+      - name: Labels
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          git -c core.quotePath=false diff --name-only --no-renames "$BASE_SHA...HEAD" > "$RUNNER_TEMP/files"
+          # The labels that the PR has now, not those from the time of the event.
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/labels?per_page=100" --jq '.[].name' \
+            > "$RUNNER_TEMP/labels"
+          python3 scripts/check_conventions.py labels --title "$PR_TITLE" \
+            --files-file "$RUNNER_TEMP/files" --labels-file "$RUNNER_TEMP/labels"
 
       - name: Artifacts
         if: ${{ !cancelled() }}

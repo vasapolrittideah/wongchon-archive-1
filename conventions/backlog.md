@@ -76,6 +76,8 @@ merged. The merge approved the work, so do not ask again.
    not create a second entry.
 6. If CI failed on a PR because of the backlog, edit the body of the PR. This starts CI
    again. A cloud session has no access to run a failed job again.
+7. Set the areas of the issues that have none, and correct the labels of open PRs, as
+   [`labels.md`](./labels.md) says. This covers every issue, not only the entries.
 
 An author who cannot add labels asks a maintainer to update the backlog.
 
@@ -84,7 +86,7 @@ An author who cannot add labels asks a maintainer to update the backlog.
 - **Title:** the name of the work.
 - **Body:** one or two sentences that say what the work is, without a design, and then the
   source lines. Say only what the artifacts say. An entry is public.
-- **Label:** `backlog`, and no other.
+- **Labels:** `backlog`, and the [areas](./labels.md#area) that fit.
 
 A source line has this form. The link is to the file on `main`:
 
@@ -104,7 +106,8 @@ Ask the originator before you:
   text of the entry when you ask.
 - drop work, reopen an entry, or join two entries.
 
-Never put the label on an issue that someone else opened.
+Never put the label `backlog` on an issue that someone else opened. An area is allowed
+there.
 
 ## How work leaves the backlog
 
