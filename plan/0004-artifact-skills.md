@@ -4,8 +4,8 @@
 - Spec: [`spec/0004-artifact-skills.md`](../spec/0004-artifact-skills.md)
 - Drafted by: Claude
 
-The work lands in three PRs after this plan. PR A builds one skill and tries one
-eval case. PR B adds the other two skills. PR C adds the rest of the evals and runs
+The work lands in three PRs after this plan. PR A builds one skill and tries two
+eval cases. PR B adds the other two skills. PR C adds the rest of the evals and runs
 the first full round. A real change then proves the PR step.
 
 ## Files that change
@@ -21,7 +21,8 @@ the first full round. A real change then proves the PR step.
 | `.claude/agents/fresh-reader.md` | New. The reader, with only the `Read`, `Glob`, and `Grep` tools, and its task for each kind of draft. |
 | `.claude/.claude-plugin/plugin.json` | New. The manifest for the evals, with a name, a version, and a description. The folder `.claude` is then the plugin. |
 | `.claude/evals/fixture/` | New. A small example project with a merged intent and spec, and the script that builds a workspace from it. |
-| `.claude/evals/draft-intent/` | New. The trial case. |
+| `.claude/evals/draft-intent/` | New. The first trial case: the request holds every answer. |
+| `.claude/evals/ask-intent/` | New. The second trial case, added after the first one showed no difference: an unclear request. |
 | `.gitignore` | Ignore `.claude/evals/results/`. |
 
 How the skill files are written:
@@ -41,9 +42,9 @@ How an eval case gets its repository:
 - A run starts in an empty folder. The script copies `conventions/` and `scripts/`
   from this repository and the example project from the fixture, and commits them. No
   remote is set, so each prompt asks for a finished draft and no PR.
-- A run does not load `CLAUDE.md`. Each case adds the text of `CLAUDE.md` to the
-  system prompt, with and without the skill. Otherwise the comparison would be
-  unfair to the agent without it.
+- A run does not load `CLAUDE.md`. The workspace has one, and each case adds a line to
+  the system prompt that tells the agent to read it, with and without the skill.
+  Otherwise the comparison would be unfair to the agent without it.
 
 ### PR B: the other two skills and the link check
 
@@ -72,7 +73,7 @@ for the call to the skill:
 | Starts | A direct request for an intent, a spec, and a plan, each in English and in Thai |
 | Stays silent | "Fix this typo", "What does the spec say?", a small edit to an approved artifact, and a large feature request that does not ask for an artifact |
 
-Nine cases with the tag `quality`. They run with and without the skill:
+Nine cases with the tag `quality`, two of them from PR A. They run with and without the skill:
 
 | Shows | Cases |
 |---|---|
@@ -112,11 +113,11 @@ plan.
 |---|---|
 | The eval tool cannot run this setup | The trial shows it before the other cases exist. If it fails, change the spec first and stop. |
 | A run cannot read `../shared/steps.md` or start the reader | The trial has graders for both. If the shared file cannot be read, move it to where the tool can read it. |
-| The full round costs more than 20 US dollars | Use the price from the trial. Cut the two cases for the spec under "asks well" and "keeps its steps" first, then ask the owner. |
+| The full round costs more than 20 US dollars | In the trial, six runs cost 1.33 US dollars for a case with a draft, and 0.62 for a case that ends at a question. The nine `quality` cases then cost 12 at most. Cut the two cases for the spec under "asks well" and "keeps its steps" first, then ask the owner. |
 | The ceiling applies to one command, and a round has two | Give the `trigger` command 5 US dollars and the `quality` command 15. |
-| A run has no person, so the skill takes the path for "nobody can answer" | Each prompt that expects a question says that a person is there to answer. Only the scheduled case says that nobody is. |
-| The tool does not keep a full transcript for each run | The documentation does not say. The trial finds out how to keep it. Without transcripts the spec's reading step is impossible, so stop and ask the owner. |
-| A shell in a run needs a sandbox | Install `bubblewrap` and `socat` on Linux. In a Claude Code cloud session both install, and `bubblewrap` starts. No eval has used them there yet. |
+| A run has no person, so the skill takes the path for "nobody can answer" | Each prompt that expects a question says that a person is there to answer. Only the scheduled case says that nobody is. A run has no question tool and ends at the first question, so a case about the draft must answer everything in its request. |
+| The tool deletes the transcripts, and nobody can read the runs | The trial showed that `--keep-temp` keeps the folder of each run, with the transcript in `out/trace.jsonl`. Copy it before deleting the folder. |
+| A shell in a run needs a sandbox | Install `bubblewrap` and `socat` on Linux. In a Claude Code cloud session the trial worked with two limits: a shell command cannot write to the workspace, and it reports exit code 1 even when it works. The agent then uses the file tools. Both sides of the comparison have the same limits. |
 | The skills are used before the evals prove them | They are only advice. The check, CI, and the merge still apply. |
 | The model gives other results later | Each PR records the model and the number of runs, so rounds can be compared. |
 

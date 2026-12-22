@@ -1,0 +1,5 @@
+{
+  "name": "wongchon",
+  "version": "0.1.0",
+  "description": "Makes .claude a plugin so that `claude plugin eval` can test its skills. It is not published."
+}
