@@ -7,7 +7,8 @@ on `main` is then one reviewed change that can be reverted on its own.
 
 1. **While working:** commit as often as you like on the PR branch.
 2. **Before review:** squash the branch into one commit. Push with
-   `--force-with-lease`.
+   `--force-with-lease`. A small change, and the work of a medium one, then needs the
+   [review by an agent](./levels.md#the-review) before the PR opens.
 3. **During review:** add each requested change as a `fixup!` commit, so the
    reviewer sees only what changed:
 
@@ -16,7 +17,8 @@ on `main` is then one reviewed change that can be reverted on its own.
    ```
 
    The `conventions` check fails while the PR has a `fixup!` commit. This is on
-   purpose: the PR is not ready to merge.
+   purpose: the PR is not ready to merge. When a fixup changes what the PR does,
+   and the PR needs the review by an agent, run that review again.
 4. **After approval:** fold the fixups into the one commit, and push with
    `--force-with-lease`:
 

@@ -7,6 +7,7 @@ need:
 - [Branch names](./branches.md)
 - [Pull requests](./pull-requests.md)
 - [Labels](./labels.md)
+- [Levels](./levels.md): how many rounds a change needs
 - [Artifacts](./artifacts.md)
 - [Backlog](./backlog.md)
 - [Merging](./merging.md)
@@ -37,6 +38,11 @@ that need judgment.
 | A PR has exactly one kind, the one that its title gives | Checker: CI |
 | A PR that is not for an artifact has exactly the areas of its files | Checker: CI |
 | An artifact's PR has at least the areas of its files | Checker: CI |
+| A PR has its level, a reason, and a number that fits the level | Checker: CI |
+| The earlier artifacts of a change are on `main` | Checker: CI |
+| A PR for an artifact changes only artifacts, the roadmap, and the references | Checker: CI |
+| A small PR, and the work of a medium change, reports the review by an agent | Checker: CI |
+| A small or medium PR that changes a guarded file says why it is not full | Checker: CI |
 | Artifact files are named `NNNN-slug.md` | Checker: CI |
 | One change shares one number and slug across its artifacts | Checker: CI |
 | An artifact has the title and exactly the `##` headings of its [template](./templates/), in order | Checker: CI |
@@ -45,7 +51,7 @@ that need judgment.
 | Every marked item on `main` is in the backlog | Checker: CI, when a PR adds an intent |
 | Every file that a skill or an agent names exists | Checker: CI |
 | Only people with triage access put work in the backlog | GitHub: only they can add a label |
-| A backlog entry closes when its intent merges | GitHub, from `Closes #N` in the PR body |
+| A backlog entry closes when the first PR of its change merges | GitHub, from `Closes #N` in the PR body |
 | Squash merge is the only merge method | GitHub setting |
 | Nobody pushes to `main` directly | Branch protection. The hook for agents |
 | An agent force-pushes only with `--force-with-lease` | Checker: hook |
@@ -55,11 +61,15 @@ that need judgment.
 | Scope names the area changed | Prose: judgment |
 | An artifact's PR has the areas of its subject | Prose: judgment |
 | An issue has every area that fits | Prose: judgment. A tool cannot tell "none fits" from "nobody looked" |
+| The level fits the change | Prose: judgment. The reviewing agent and the originator check it |
+| The review by an agent really ran, and dropped no finding about the level | Prose: a tool sees only the report |
+| The originator confirmed a lower level for a change that is always full | Prose: GitHub cannot tell an agent from the account it uses |
+| A new file that holds an approval or an access joins the guarded files | Prose: judgment |
 | No tool changes the color of a label | Prose: no step edits a label |
 | A new artifact takes the next free number | Prose: open PRs can hold numbers that are not on `main` |
 | A detail goes in the spec or the plan, by the line in [`artifacts.md`](./artifacts.md) | Prose: judgment |
 | Work that waits is marked, and work that is not planned is not | Prose: judgment. The merge approves it |
-| The PR of an intent that starts from an entry has `Closes #N` | Prose: a tool cannot know where an intent came from |
+| The first PR of a change that starts from an entry has `Closes #N` | Prose: a tool cannot know where a change came from |
 | An agent asks before it adds or drops other work in the backlog | Prose: GitHub cannot tell an agent from the account it uses |
 | An approved artifact changes through a PR to the same file | Prose: judgment |
 | Keep a PR small | Prose: judgment |
