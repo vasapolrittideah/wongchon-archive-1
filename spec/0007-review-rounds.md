@@ -34,7 +34,7 @@ What the documentation of Claude Code says, read on the same day:
 
 | Step | If it fails |
 |---|---|
-| Two agents choose the levels in [the table of past changes](#the-past-changes) from the rules and a short request for each change | Improve the rules, and try again with two new agents. If they still differ, stop and change this spec |
+| Two agents choose the levels in [the table of past changes](#the-past-changes) from the rules and a short request for each change | Improve the rules, and try again with two new agents. If they still miss goal G1, stop and change this spec |
 | The reviewing agent finds a planted mistake and a level that is too low | Small and medium changes have no safeguard. Stop and change this spec |
 | A plain request leads the agent to the right level and stage, first in the evals and then in a real session | The levels work only when the originator names them. Stop and ask the originator |
 
@@ -42,8 +42,9 @@ What the documentation of Claude Code says, read on the same day:
 
 Goals, from the intent:
 
-- G1. Two agents that know only the rules and the request choose the same level, and the
-  originator agrees with it.
+- G1. Two agents that know only the rules and the request never choose a level below
+  [the table of past changes](#the-past-changes), and at most one step above it. A change that
+  is small in the table is small for both.
 - G2. Every PR says its level and the reason, and CI checks what a tool can check about it.
 - G3. A small change needs one round, and a medium change needs two. One real change of each
   kind shows it, and this change is done only after both.
@@ -115,6 +116,17 @@ do not give the level away.
 | Pull request 36, who reads the passed eval runs | Small | The request said what the result must be |
 | 0006, the labels | Medium | The goal was clear. Who sets the labels, and whether the old ones go, was open |
 | 0007, this change | Full | It removes rounds, which are approvals |
+
+**Why a level may be one step higher.** The rule for an agent that is not sure is to answer
+"yes", so close cases can come out higher. The two mistakes also do not cost the same. A level
+that is too high costs the originator a review, and one sentence lowers it. A level that is too
+low skips an approval, and nobody may notice. A small change has no such margin, because its
+extra rounds are the problem that this change solves.
+
+At first, goal G1 asked for exactly the levels of the table. The originator changed it after
+the trial. On the first version of the rules, both agents matched all eleven levels. After small
+edits to the text, two new agents each matched ten, and each chose full for a different medium
+change: pull request 1 and 0006. No agent chose a level that was too low.
 
 ### What happens at each level
 

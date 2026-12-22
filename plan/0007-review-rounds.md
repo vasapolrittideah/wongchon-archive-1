@@ -158,7 +158,7 @@ What happens if a trial fails:
 
 | Trial | If it fails |
 |---|---|
-| The two agents differ from each other or from the spec's table | Make the page clearer and try once more with two new agents. If one still differs, stop and propose a change to the spec |
+| An agent chooses a level that goal G1 does not allow | Make the page clearer and try once more with two new agents. If one still does, stop and propose a change to the spec |
 | The reviewer misses a planted mistake | Improve its text and run all four cases again with new agents. If it misses one again, stop and propose a change to the spec |
 | The reviewer reports a wrong level for the case without a mistake | The same |
 | A plain request starts the wrong stage in the evals | Change the skill or the page, and run only that case again within the ceiling. If it still fails, stop and ask the originator |
@@ -195,7 +195,8 @@ starts, reads its failed runs, and starts the two real changes.
 
 | Risk | Mitigation |
 |---|---|
-| **The riskiest step:** two agents do not agree on the levels. The rules ask for judgment, and the table has close cases, such as 0003 and 0005. | It is the first step, before any other file. |
+| **The riskiest step:** two agents do not agree on the levels. The rules ask for judgment, and the table has close cases, such as 0003 and 0005. | It is the first step, before any other file. A level may be one step too high, because the originator can lower it. |
+| Goal G1 became easier after its trial, so a weak rule can pass. | The PR shows both tries with every level that differs from the table. The two real changes are the test with new requests. |
 | The rules are tuned until they fit eleven old changes, and fail on new ones. | Only one new try is allowed. The two real changes and the evals use requests that nobody tuned the rules for. |
 | The reviewer finds planted mistakes because they are easy. | One of them is a removed approval in half a sentence. Every real review reports its findings in the PR, so the originator sees how useful it is. |
 | From the merge of PR A on, every PR needs a level line. | No other PR is open today. PR A already updates the template and the page about PRs. |
@@ -212,9 +213,11 @@ The output goes in the `## Verification` section of each PR.
 
 ### PR A
 
-**The levels (goal G1):** both agents give the level of the spec's table for all eleven
-requests. The PR shows both lists with the reasons, and says how many tries were needed. By
-merging the spec, the originator already agreed with the table.
+**The levels (goal G1):** for all eleven requests, no agent chooses a level below the spec's
+table, or more than one step above it. The three small changes are small. The PR shows the lists
+of every try, with the reasons where a level differs from the table. The last try uses the rules
+as they are in the PR, without the examples. By merging the spec, the originator already agreed
+with the table.
 
 **The review (goal G6):** four cases, each with its own request, diff, and PR text. Two new
 agents run each one:

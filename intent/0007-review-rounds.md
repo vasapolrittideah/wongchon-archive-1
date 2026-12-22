@@ -64,10 +64,10 @@ of a new eval case, an agent now reads the passed runs, and a person no longer r
 
 Done when:
 
-1. two agents give the same level to each past change of this repository, and the originator
-   agrees with the levels. The agents know only the rules and what was asked for, because that
-   is all an agent knows when it chooses. A PR that belongs to no artifact is a change of its
-   own,
+1. two agents choose a level for each past change of this repository. No level is lower than
+   the one that the originator agreed to, and none is more than one step higher. Each small
+   change is small. The agents know only the rules and what was asked for, because that is all
+   an agent knows when it chooses. A PR that belongs to no artifact is a change of its own,
 2. each PR says the level and the reason, and CI checks what a tool can check about it, and
 3. one real change is finished in one round, and another one in two.
 
