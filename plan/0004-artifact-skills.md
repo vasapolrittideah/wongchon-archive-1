@@ -52,7 +52,7 @@ How an eval case gets its repository:
 |---|---|
 | `.claude/skills/write-spec/SKILL.md` | New. Needs the intent on `main`. Answers every open question of the intent. |
 | `.claude/skills/write-plan/SKILL.md` | New. Needs the spec on `main`. Puts the riskiest work first and names a proof for each goal. |
-| `scripts/check_conventions.py` | New subcommand `skills`. It fails when a skill or agent file names a file that does not exist: a relative link, or a path in code that starts with `conventions/` or `scripts/`. |
+| `scripts/check_conventions.py` | New subcommand `skills`. It fails when a skill or agent file names a file that does not exist: a relative link, or a path that starts with `conventions/` or `scripts/`. |
 | `tests/test_check_conventions.py` | Tests for the subcommand, listed under Proof. |
 | `.github/workflows/conventions.yml` | A step that runs the subcommand on the tracked files in `.claude/skills` and `.claude/agents`. |
 | `conventions/README.md` | A row for the new check. |
@@ -139,7 +139,7 @@ PR A:
 PR B:
 
 - **The link check:** the tests fail before the change and pass after it. They cover
-  a missing relative link, a missing path in code, a good file, and a placeholder
+  a missing relative link, a missing path from the root, a good file, and a placeholder
   such as `intent/NNNN-slug.md`, which is not a problem.
 - **CI fails on a broken skill:** push a commit that renames a template, see the step
   fail, and remove the commit. The PR links both runs.

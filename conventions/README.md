@@ -35,6 +35,7 @@ that need judgment.
 | One change shares one number and slug across its artifacts | Checker: CI |
 | An artifact has the title and exactly the `##` headings of its [template](./templates/), in order | Checker: CI |
 | Every section of an artifact has text | Checker: CI |
+| Every file that a skill or an agent names exists | Checker: CI |
 | Squash merge is the only merge method | GitHub setting |
 | Nobody pushes to `main` directly | Branch protection. The hook for agents |
 | An agent force-pushes only with `--force-with-lease` | Checker: hook |
