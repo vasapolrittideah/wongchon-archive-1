@@ -1,0 +1,9 @@
+docs(references): add pstack snapshot and Anthropic SDLC notes
+docs(references): record which parts of each source Wongchon adopts
+docs(references): replace pstack snapshot with principle summaries
+docs(references): add summary of the All Code Is Slop talk
+docs(roadmap): add bootstrap phases and v0 conventions
+docs(conventions): move v0 conventions out of the roadmap
+docs(roadmap): record open questions for phase 2
+docs(conventions): do not hard-wrap PR bodies
+docs(conventions): keep session links in commit trailers only
