@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check commits, branches, pull requests, labels, artifacts, skills, and the backlog against the conventions.
+"""Check commits, branches, pull requests, levels, labels, artifacts, skills, and the backlog against the conventions.
 
 Exits 0 when every rule holds. Otherwise prints one line per problem to stderr,
 each with a fix, and exits 1. `claude-hook` exits 2 instead, because Claude Code
@@ -36,6 +36,13 @@ AREA_PATHS = {
     "area: checker": ("scripts/", "tests/", ".github/workflows/", ".claude/settings.json"),
 }
 
+# conventions/levels.md says what these are for. A folder ends with "/".
+LEVELS = ("small", "medium", "full")
+ARTIFACT_PR_PATHS = ("intent/", "spec/", "plan/", "ROADMAP.md", "references/")
+GUARDED = (".github/workflows/", ".github/CODEOWNERS", ".claude/settings.json", "scripts/check_conventions.py",
+           ".claude/agents/", ".claude/skills/", "CLAUDE.md", "conventions/README.md", "conventions/levels.md",
+           "conventions/artifacts.md", "conventions/merging.md", "conventions/backlog.md")
+
 SUBJECT = re.compile(rf"(?P<type>{'|'.join(TYPES)})(?:\((?P<scope>[a-z0-9][a-z0-9._/-]*)\))?!?: (?P<text>\S.*)")
 BRANCH = re.compile(rf"(?:{'|'.join(TYPES)})/[a-z0-9]+(?:-[a-z0-9]+)*")
 ARTIFACT = re.compile(r"(?P<number>\d{4})-(?P<slug>[a-z0-9]+(?:-[a-z0-9]+)*)\.md")
@@ -49,6 +56,9 @@ MARK = re.compile(r"\s*[-*+]\s+`backlog`(?P<rest>.*)")
 MARK_NAME = re.compile(r"\s+\*\*(?P<name>.*?\S)??\s*(?P<number>\(#\d+\))?\.?\*\*(?!\*).*")
 WRONG_NUMBER = re.compile(r"#\d|\(#")
 HORIZONTAL_LINE = re.compile(r" {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*")
+LEVEL = re.compile(rf"(?P<level>{'|'.join(LEVELS)})(?:, change (?P<number>\d{{4}}))?\. +\S.*")
+REVIEW = re.compile(r"(?P<found>\d+) findings?, (?P<dropped>\d+) dropped\.(?P<reasons> +\S.*)?")
+REVIEW_NOT_RUN = re.compile(r"not run\. +\S.*")
 SESSION_LINK = re.compile(r"claude\.ai/code/session_")
 AUTOSQUASH = "GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash origin/main"
 
@@ -219,6 +229,144 @@ def without_comments(text):
     return COMMENT_BLOCK.sub(lambda match: "\n" * match[0].count("\n"), text)
 
 
+def level_line(body, name, section, form, optional=False):
+    """Return the text after "**NAME:**" in a PR body, or the problems with that line."""
+    rule, start = f"PR {name.lower()}", f"**{name}:**"
+    fix = f'write "{start} {form}" once under {section}, as conventions/levels.md says'
+    found, heading = [], None
+    for _, line in prose_lines(without_comments(body)):
+        if line.startswith("## "):
+            heading = line
+        elif line.startswith(start):
+            found.append((heading, line.removeprefix(start).strip()))
+    if not found:
+        return None, [] if optional else [problem(rule, f'the PR has no line that starts with "{start}"', fix)]
+    if len(found) > 1:
+        return None, [problem(rule, f'{len(found)} lines start with "{start}"', fix)]
+    if found[0][0] != section:
+        return None, [problem(rule, f'"{start}" is not under {section}', fix)]
+    if not found[0][1]:
+        return None, [problem(rule, f'nothing follows "{start}"', fix)]
+    return found[0][1], []
+
+
+def is_in(path, places):
+    return any(path.startswith(place) if place.endswith("/") else path == place for place in places)
+
+
+def artifact_kind(folder, text):
+    """Return the name of the template that an artifact follows. The folder "intent" also holds briefs."""
+    return "brief" if folder == "intent" and without_comments(text).startswith("# Brief:") else folder
+
+
+def check_level(title, body, changes, reference):
+    """Check what a PR says about its level against its files and the artifacts at a git reference."""
+    problems = check_subject(title, "PR title")
+    if not changes:
+        problems.append(problem("PR files", "the list has no files", "run the command that lists them again"))
+    text, found = level_line(body, "Level", "## Why", "small. REASON")
+    match = LEVEL.fullmatch(text or "")
+    if text and not match:
+        found = [problem("PR level", f'"{text}" is not a level with a reason',
+                         'write "small. REASON", or "medium, change NNNN. REASON" with the number of the change')]
+    if found:
+        found = [line + "; if you have no agent, a maintainer's agent adds the line" for line in found]
+    if problems or found:
+        return problems + found
+
+    level, number, scope = match["level"], match["number"], SUBJECT.fullmatch(title)["scope"]
+    is_artifact, paths = scope in ARTIFACT_FOLDERS, [path for _, path in changes]
+    added = [path for status, path in changes if status == "A" and path.startswith(ARTIFACT_PR_PATHS[:3])]
+    if level == "small" and number:
+        problems.append(problem("PR level", f"a small change has no number, but this one names {number}",
+                                "remove the number, or raise the level"))
+    if level != "small" and not number:
+        problems.append(problem("PR level", f"a {level} change has a number, and this one names none",
+                                f'write "{level}, change NNNN. REASON" with the number of its artifacts'))
+
+    if is_artifact:
+        for path in paths:
+            if not is_in(path, ARTIFACT_PR_PATHS):
+                problems.append(problem("PR level", f'"{path}" is work, but the title is for an artifact',
+                                        "do the work in its own PR, after the approval of the artifact"))
+    for path in added:
+        if level == "small" or not is_artifact:
+            problems.append(problem("PR level", f'"{path}" is a new artifact in a PR that is small or holds work',
+                                    "give the artifact its own PR first, with the level of the change"))
+        elif number:
+            problems += check_added_artifact(path, level, number)
+    if number and not problems:
+        problems += check_rounds(level, number, scope if is_artifact else None, added, reference)
+
+    needs_review = level == "small" or (level == "medium" and not is_artifact)
+    problems += check_review(body, needs_review)
+    guarded = [path for path in paths if is_in(path, GUARDED)]
+    reason, found = level_line(body, "Not full because", "## Why", "REASON", optional=True)
+    if not reason and not found and guarded and level != "full":
+        names = ", ".join(f'"{path}"' for path in guarded)
+        found = [problem("PR not full because", f"{names} can hold an approval or an access",
+                         'write under ## Why which one it holds, and that it stays: "**Not full because:** REASON"')]
+    return problems + found
+
+
+def check_added_artifact(path, level, number):
+    match = ARTIFACT.fullmatch(Path(path).name)
+    if not match:
+        return []  # The check of the artifacts reports the name.
+    folder = Path(path).parts[0]
+    needed = "medium" if artifact_kind(folder, read(path)) == "brief" else "full"
+    problems = []
+    if match["number"] != number:
+        problems.append(problem("PR level", f'"{path}" is not an artifact of change {number}',
+                                f"name change {match['number']}, or move the artifact to its own PR"))
+    if needed != level:
+        problems.append(problem("PR level", f'"{path}" belongs to a {needed} change, but the PR says {level}',
+                                "correct the level, or write the artifact that this level needs"))
+    return problems
+
+
+def check_rounds(level, number, scope, added, reference):
+    """Check that the earlier artifacts of a change are at a git reference. The scope is None for work."""
+    listing = git_output("ls-tree", "-r", "-z", "--name-only", "--full-tree", reference, "--", *ARTIFACT_FOLDERS)
+    if listing is None:
+        return [problem("PR level", f'git does not know "{reference}"', f"run git fetch origin {MAIN}")]
+    present = set()
+    for path in map(Path, filter(None, listing.split("\0"))):
+        match = ARTIFACT.fullmatch(path.name)
+        if match and match["number"] == number:
+            present.add(artifact_kind(path.parts[0], git_output("show", f"{reference}:{path}")))
+    if level == "medium":
+        if scope or present & {"brief", "intent"}:
+            return []
+        return [problem("PR level", f"change {number} has no brief on {reference}",
+                        "write the brief first, and wait until the originator has merged it")]
+    folders = [scope, *(Path(path).parts[0] for path in added)] if scope else []
+    last = max(map(ARTIFACT_FOLDERS.index, folders)) if folders else len(ARTIFACT_FOLDERS)
+    missing = [f"{'an' if kind == 'intent' else 'a'} {kind}" for kind in ARTIFACT_FOLDERS[:last] if kind not in present]
+    if not missing:
+        return []
+    return [problem("PR level", f"change {number} has no {', '.join(missing)} on {reference}",
+                    "write the missing artifact first, and wait until the originator has merged it")]
+
+
+def check_review(body, needed):
+    text, problems = level_line(body, "Agent review", "## Verification", "N findings, M dropped. REASONS",
+                                optional=not needed)
+    if text is None:
+        return problems
+    match = REVIEW.fullmatch(text)
+    if match:
+        found, dropped = int(match["found"]), int(match["dropped"])
+        if dropped <= found and (match["reasons"] or not dropped):
+            return []
+    elif REVIEW_NOT_RUN.fullmatch(text):
+        if not needed:
+            return []
+        return [problem("PR agent review", "the review did not run", "run it as conventions/levels.md says")]
+    return [problem("PR agent review", f'"{text}" is not a report of the review',
+                    'write "N findings, M dropped. REASONS", with a reason for each finding that you dropped')]
+
+
 def read_sections(text):
     """Return the title line, and a (heading, has content) pair for each second-level heading."""
     text = without_comments(text)
@@ -260,11 +408,12 @@ def check_marks(path, text):
 
 
 def check_artifact_content(path):
-    template = f"conventions/templates/{path.parts[0]}.md"
-    template_title, template_sections = read_sections(read(TEMPLATES / f"{path.parts[0]}.md"))
+    text = read(path)
+    kind = artifact_kind(path.parts[0], text)
+    template = f"conventions/templates/{kind}.md"
+    template_title, template_sections = read_sections(read(TEMPLATES / f"{kind}.md"))
     prefix = template_title.partition(": ")[0] + ": "
     expected = [heading for heading, _ in template_sections]
-    text = read(path)
     title, sections = read_sections(text)
     headings = [heading for heading, _ in sections]
 
@@ -493,6 +642,11 @@ def main():
     labels.add_argument("--title", required=True)
     labels.add_argument("--files-file", required=True, help="one changed file per line")
     labels.add_argument("--labels-file", help="one label of the PR per line")
+    level = subcommands.add_parser("level", help="check what a PR says about its level")
+    level.add_argument("--title", required=True)
+    level.add_argument("--body-file", required=True)
+    level.add_argument("--files-file", required=True, help="the output of git diff --name-status --no-renames")
+    level.add_argument("--ref", required=True, help="the git reference that has the approved artifacts")
     subcommands.add_parser("artifacts").add_argument("paths", nargs="*")
     subcommands.add_parser("skills").add_argument("paths", nargs="*")
     backlog = subcommands.add_parser("backlog", help="compare work that is put off with the entries on GitHub")
@@ -517,6 +671,9 @@ def main():
             labels, problems = expected_labels(options.title, files)
             for label in labels:
                 print(label)
+    elif options.subcommand == "level":
+        changes = [line.split("\t", 1) for line in read(options.files_file).splitlines()]
+        problems = check_level(options.title, read(options.body_file), changes, options.ref)
     elif options.subcommand == "artifacts":
         problems = check_artifacts(options.paths)
     elif options.subcommand == "skills":
