@@ -1,0 +1,315 @@
+#!/usr/bin/env python3
+"""Check commits, branches, pull requests, and artifacts against the conventions.
+
+Exits 0 when every rule holds. Otherwise prints one line per problem to stderr,
+each with a fix, and exits 1.
+"""
+
+import argparse
+import re
+import shlex
+import subprocess
+import sys
+from pathlib import Path
+
+TYPES = ("feat", "fix", "docs", "refactor", "test", "build", "ci", "chore")
+MAX_LINE = 72
+MAIN = "main"
+ENVIRONMENT_BRANCH_PREFIXES = ("claude/",)
+PR_HEADINGS = ("## Why", "## What changed", "## Verification")
+ARTIFACT_FOLDERS = ("intent", "spec", "plan")
+
+SUBJECT = re.compile(rf"(?:{'|'.join(TYPES)})(?:\([a-z0-9][a-z0-9._/-]*\))?!?: (?P<text>\S.*)")
+BRANCH = re.compile(rf"(?:{'|'.join(TYPES)})/[a-z0-9]+(?:-[a-z0-9]+)*")
+ARTIFACT = re.compile(r"(?P<number>\d{4})-(?P<slug>[a-z0-9]+(?:-[a-z0-9]+)*)\.md")
+TRAILER = re.compile(r"[A-Za-z][A-Za-z0-9-]*: \S.*")
+SESSION_LINK = re.compile(r"claude\.ai/code/session_")
+AUTOSQUASH = "GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash origin/main"
+
+
+def problem(rule, found, fix):
+    return f"{rule}: {found}. Fix: {fix}"
+
+
+def check_subject(subject, rule="commit subject"):
+    match = SUBJECT.fullmatch(subject)
+    if not match:
+        return [problem(rule, f'"{subject}" is not "type(scope): subject"',
+                        f"start with one of {', '.join(TYPES)}, such as docs(intent): add ...")]
+    problems = []
+    if match["text"][0].isupper():
+        problems.append(problem(rule, f'"{subject}" does not start in lower case',
+                                "write the first word after the colon in lower case"))
+    if subject.endswith("."):
+        problems.append(problem(rule, f'"{subject}" ends with a period', "remove the period"))
+    if len(subject) > MAX_LINE:
+        problems.append(problem(rule, f"it has {len(subject)} characters",
+                                f"shorten it to {MAX_LINE} characters or fewer"))
+    return problems
+
+
+def trailer_lines(lines):
+    found, block = set(), []
+    for number, line in enumerate([*lines, ""]):
+        if line.strip():
+            block.append(number)
+            continue
+        if all(TRAILER.fullmatch(lines[n]) for n in block):
+            found.update(block)
+        block = []
+    return found
+
+
+def check_commit_message(message):
+    lines = [line.rstrip() for line in message.strip("\n").splitlines()]
+    if not lines or not lines[0]:
+        return [problem("commit message", "it is empty", "write type(scope): subject")]
+    problems = check_subject(lines[0].removeprefix("fixup! "))
+    exempt = trailer_lines(lines)
+    for number, line in enumerate(lines[1:], start=1):
+        if len(line) > MAX_LINE and number not in exempt and "://" not in line:
+            problems.append(problem("commit body", f"line {number + 1} has {len(line)} characters",
+                                    f"wrap it at {MAX_LINE} characters"))
+    return problems
+
+
+def check_branch(name):
+    if BRANCH.fullmatch(name) or name.startswith(ENVIRONMENT_BRANCH_PREFIXES):
+        return []
+    return [problem("branch name", f'"{name}" is not "type/short-description"',
+                    f"use one of {', '.join(TYPES)} and kebab case, such as docs/add-intent")]
+
+
+def prose_lines(body):
+    """Return (number, line) pairs, with an empty line for each line of a code block."""
+    fence = None
+    for number, line in enumerate(body.splitlines(), start=1):
+        marker = re.match(r"\s*(```+|~~~+)", line)
+        if fence:
+            if marker and marker[1].startswith(fence):
+                fence = None
+            yield number, ""
+        elif marker:
+            fence = marker[1]
+            yield number, ""
+        else:
+            yield number, line.rstrip()
+
+
+def check_wrapping(lines):
+    starts_block = re.compile(r"\s*(?:#{1,6} |[-*+] |\d+[.)] |>|\||-{3,}$|<)")
+    ends_block = re.compile(r"\s*(?:#{1,6} |-{3,}$)")
+    previous = ""
+    for number, line in lines:
+        if line and previous and not starts_block.match(line) and not ends_block.match(previous):
+            return [problem("PR body", f"line {number} continues line {number - 1}",
+                            "write each paragraph and list item on one line")]
+        previous = line
+    return []
+
+
+def check_headings(lines):
+    headings = [line for _, line in lines if line in PR_HEADINGS]
+    missing = [heading for heading in PR_HEADINGS if heading not in headings]
+    if missing:
+        return [problem("PR body", f"it has no {', '.join(missing)}", "add the missing headings")]
+    if headings != list(PR_HEADINGS):
+        return [problem("PR body", "its headings are repeated or out of order",
+                        f"use {', '.join(PR_HEADINGS)} once each, in this order")]
+    return []
+
+
+def check_commits(title, subjects):
+    problems = []
+    fixups = [s for s in subjects if s.startswith("fixup! ")]
+    if fixups:
+        problems.append(problem("PR commits", f"{len(subjects)} commits, {len(fixups)} of them fixup!",
+                                f"after approval, run {AUTOSQUASH}"))
+    elif len(subjects) != 1:
+        problems.append(problem("PR commits", f"{len(subjects)} commits", "squash them into one commit"))
+    originals = [s for s in subjects if s not in fixups]
+    if len(originals) == 1 and originals[0] != title:
+        problems.append(problem("PR title", f'"{title}" differs from the commit subject "{originals[0]}"',
+                                "make the PR title and the commit subject the same"))
+    return problems
+
+
+def check_pr(title, body, subjects):
+    lines = list(prose_lines(body))
+    problems = check_subject(title, "PR title") + check_commits(title, subjects)
+    problems += check_headings(lines) + check_wrapping(lines)
+    if SESSION_LINK.search(body):
+        problems.append(problem("PR body", "it has an agent session link",
+                                "remove the link; the commit already carries it"))
+    return problems
+
+
+def check_artifacts(paths):
+    problems, slugs, numbers = [], {}, {}
+    for path in map(Path, paths):
+        if path.parts[0] not in ARTIFACT_FOLDERS:
+            continue
+        match = ARTIFACT.fullmatch(path.name)
+        if not match or len(path.parts) != 2:
+            problems.append(problem("artifact name", f'"{path}" is not "{path.parts[0]}/NNNN-slug.md"',
+                                    "rename it, such as intent/0001-short-name.md"))
+            continue
+        slugs.setdefault(match["number"], set()).add(match["slug"])
+        numbers.setdefault(match["slug"], set()).add(match["number"])
+    for number, found in sorted(slugs.items()):
+        if len(found) > 1:
+            problems.append(problem("artifact number", f"{number} has the slugs {', '.join(sorted(found))}",
+                                    "give each change its own number, and use one slug for all its artifacts"))
+    for slug, found in sorted(numbers.items()):
+        if len(found) > 1:
+            problems.append(problem("artifact slug", f"{slug} has the numbers {', '.join(sorted(found))}",
+                                    "use one number for all artifacts of one change"))
+    return problems
+
+
+HEREDOC = r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n(.*?)(?:^|\n)\s*\2(?=\s|\)|$)"
+SUBSTITUTED_HEREDOC = re.compile(r"\$\(\s*cat\s+" + HEREDOC + r"\s*\)", re.DOTALL)
+PLAIN_HEREDOC = re.compile(HEREDOC, re.DOTALL)
+SHELL_PREFIX = re.compile(r"\w+=.*|then|do|else|if|while|!|time|exec|command|sudo|\{")
+UNREADABLE = re.compile(r"\$[\w({]|`")
+GIT_OPTIONS_WITH_VALUE = ("-C", "-c", "--git-dir", "--work-tree", "--namespace")
+PUSH_OPTIONS_WITH_VALUE = ("-o", "--push-option", "--repo", "--receive-pack", "--exec")
+
+
+def split_commands(command):
+    """Split a shell command line into argument lists, one per simple command."""
+    lexer = shlex.shlex(command.replace("\\\n", " "), posix=True, punctuation_chars=";&|()\n")
+    lexer.whitespace = " \t\r"
+    lexer.whitespace_split = True
+    lexer.commenters = ""
+    commands = [[]]
+    for token in lexer:
+        if token and set(token) <= set(";&|()\n"):
+            commands.append([])
+        else:
+            commands[-1].append(token)
+    return commands
+
+
+def git_arguments(tokens):
+    """Return the arguments after `git` and its global options, or [] for another command."""
+    while tokens and SHELL_PREFIX.fullmatch(tokens[0]):
+        tokens = tokens[1:]
+    if not tokens or tokens[0].rsplit("/", 1)[-1] != "git":
+        return []
+    tokens = tokens[1:]
+    while tokens and tokens[0].startswith("-"):
+        tokens = tokens[2:] if tokens[0] in GIT_OPTIONS_WITH_VALUE else tokens[1:]
+    return tokens
+
+
+def commit_message(arguments, command):
+    """Return the message a `git commit` will use, or None when it cannot be read."""
+    parts, path = [], None
+    arguments = iter(arguments)
+    for argument in arguments:
+        if argument == "--":
+            break
+        short = re.fullmatch(r"-[a-zA-Z]*?([mF])(.*)", argument, re.DOTALL)
+        long = re.fullmatch(r"--(message|file)(?:=(.*))?", argument, re.DOTALL)
+        if not (short or long):
+            continue
+        name, value = (short or long).groups()
+        value = value or next(arguments, "")
+        if name in ("m", "message"):
+            parts.append(value)
+        else:
+            path = value
+    if parts:
+        message = "\n\n".join(parts)
+        return None if UNREADABLE.search(message) else message
+    if path is None or command.count(path) > 1 or not Path(path).is_file():
+        return None
+    return Path(path).read_text(encoding="utf-8")
+
+
+def current_branch():
+    result = subprocess.run(["git", "branch", "--show-current"], capture_output=True, text=True)
+    return result.stdout.strip()
+
+
+def check_push(arguments):
+    positional, force = [], False
+    arguments = iter(arguments)
+    for argument in arguments:
+        if argument in PUSH_OPTIONS_WITH_VALUE:
+            next(arguments, None)
+        elif argument == "--force" or re.fullmatch(r"-[a-zA-Z]*f[a-zA-Z]*", argument):
+            force = True
+        elif not argument.startswith("-") and not re.match(r"\d*[<>]", argument):
+            positional.append(argument)
+    refspecs = positional[1:] or ["HEAD"]
+    targets = [refspec.lstrip("+").rsplit(":", 1)[-1] for refspec in refspecs]
+    targets = [current_branch() if target in ("HEAD", "@") else target for target in targets]
+    if MAIN in [target.removeprefix("refs/heads/") for target in targets]:
+        return [problem("git push", f"it pushes to {MAIN}", "push your own branch and open a pull request")]
+    if force or any(refspec.startswith("+") for refspec in refspecs):
+        return [problem("git push", "it forces the push without a lease",
+                        "use --force-with-lease, and only on your own PR branch")]
+    return []
+
+
+def check_git_command(command):
+    bodies = []
+
+    def keep_body(match):
+        bodies.append(match[3])
+        return f"HEREDOC_BODY_{len(bodies) - 1}_"
+
+    text = PLAIN_HEREDOC.sub("\n", SUBSTITUTED_HEREDOC.sub(keep_body, command))
+    try:
+        commands = split_commands(text)
+    except ValueError:
+        return []
+    problems = []
+    for tokens in commands:
+        arguments = git_arguments(tokens)
+        if arguments[:1] == ["push"]:
+            problems += check_push(arguments[1:])
+        elif arguments[:1] == ["commit"]:
+            message = commit_message(arguments[1:], command)
+            if message is not None:
+                problems += check_commit_message(
+                    re.sub(r"HEREDOC_BODY_(\d+)_", lambda m: bodies[int(m[1])], message))
+    return problems
+
+
+def read(path):
+    return Path(path).read_text(encoding="utf-8")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    subcommands = parser.add_subparsers(dest="subcommand", required=True)
+    subcommands.add_parser("commit-msg").add_argument("file")
+    subcommands.add_parser("branch").add_argument("name")
+    pr = subcommands.add_parser("pr")
+    pr.add_argument("--title", required=True)
+    pr.add_argument("--body-file", required=True)
+    pr.add_argument("--commits-file", required=True, help="one commit subject per line")
+    subcommands.add_parser("artifacts").add_argument("paths", nargs="*")
+    subcommands.add_parser("git-command").add_argument("command")
+    options = parser.parse_args()
+
+    if options.subcommand == "commit-msg":
+        problems = check_commit_message(read(options.file))
+    elif options.subcommand == "branch":
+        problems = check_branch(options.name)
+    elif options.subcommand == "pr":
+        problems = check_pr(options.title, read(options.body_file), read(options.commits_file).splitlines())
+    elif options.subcommand == "artifacts":
+        problems = check_artifacts(options.paths)
+    else:
+        problems = check_git_command(options.command)
+    for line in problems:
+        print(line, file=sys.stderr)
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

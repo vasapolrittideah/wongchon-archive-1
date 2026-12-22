@@ -1,0 +1,2 @@
+docs(intent): propose the conventions intent
+fixup! docs(intent): propose the conventions intent
