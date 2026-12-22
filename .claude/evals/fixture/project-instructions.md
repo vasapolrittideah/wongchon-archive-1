@@ -12,6 +12,7 @@ Read the file for your task before you start it:
 | Create a branch | `conventions/branches.md` |
 | Open or edit a pull request | `conventions/pull-requests.md` |
 | Add or change an intent, spec, or plan | `conventions/artifacts.md` |
+| Put work off, or change the backlog | `conventions/backlog.md` |
 | Prepare a PR for review or merge | `conventions/merging.md` |
 
 A human merges every PR. Never merge one, and never push to `main`.

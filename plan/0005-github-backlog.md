@@ -63,8 +63,8 @@ python3 scripts/check_conventions.py backlog --entries ENTRIES --ref origin/main
 | `.claude/skills/write-intent/SKILL.md` | First update the list, then read it. Treat an entry as the request, and use an entry that fits a request. Write `Closes #N` in the PR body. The other parts of a large request get a mark. |
 | `.claude/skills/shared/steps.md` | Read the list before drafting. Mark work that is put off. After the merge of an artifact, update the list if the session is still open. Skip the list without a GitHub remote, and continue when GitHub does not answer. |
 | `.claude/agents/fresh-reader.md` | Also report work that the text puts off without a mark, and a mark on work that the text rules out. |
-| `.claude/evals/start-intent-entry/` | New, with the tag `trigger`: "Start the intent for #23, reserving a book." |
-| `.claude/evals/mark-intent/` | New, with the tag `quality`: the request for overdue reminders says that reserving a book is a later change and that there will never be fines. Two graders without a model: a mark whose name has "reserv", and no mark whose line has "fine". |
+| `.claude/evals/start-intent-entry/` | New, with the tag `trigger`: "Start the intent for #23, reserving a book." A second grader fails a run that reads the comments of the entry, which happened in all three runs of the first round. |
+| `.claude/evals/mark-intent/` | New, with the tag `quality`: the request for overdue reminders says that reserving a book is a later change and that there will never be fines. Two graders without a model: a mark whose name has "reserv", and no mark whose line has "fine". A third one, as in the other cases, looks for the call to the skill. |
 | `.claude/evals/fixture/project-instructions.md` | The same new row as `CLAUDE.md`. |
 
 The skills point to `conventions/backlog.md` and do not repeat its rules.

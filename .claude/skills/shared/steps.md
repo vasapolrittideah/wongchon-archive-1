@@ -18,6 +18,8 @@ Read these before you ask or write anything:
 - the earlier artifacts of this change, and the artifacts it builds on
 - the code and documents that the change touches
 - the open pull requests, which can hold the same number or the same idea
+- the backlog, as `conventions/backlog.md` says. Skip it when the repository has no GitHub
+  remote. When GitHub does not answer, say so and continue.
 
 A spec needs its intent on `main`, and a plan needs its spec on `main`. Merging is
 the approval. If the earlier artifact is not on `main`, stop and say so. Do not write
@@ -69,8 +71,9 @@ Do not create the file while a question from step 3 is waiting for an answer. A 
 with the question in the message next to it does not count as asking, also when the
 person said "just write something".
 
-Copy the template and replace each comment. Then run the check that
-`conventions/artifacts.md` names, and fix what it reports.
+Copy the template and replace each comment. When the draft puts work off, mark it as
+`conventions/backlog.md` says. Then run the check that `conventions/artifacts.md` names, and
+fix what it reports.
 
 Read your draft once as its reviewer. Remove a sentence if nothing would be lost
 without it.
@@ -117,6 +120,9 @@ step 5 and give the same three lists in your message.
 
 Tell the person what to review and which stage comes next. Do not merge, and do not
 start the next stage.
+
+If you learn in the same session that the artifact was merged, bring the backlog up to
+date, as `conventions/backlog.md` says.
 
 ## Reasons to skip a step that do not count
 
