@@ -33,6 +33,8 @@ that need judgment.
 | PR body has no hard-wrapped lines and no agent session link | Checker: CI |
 | Artifact files are named `NNNN-slug.md` | Checker: CI |
 | One change shares one number and slug across its artifacts | Checker: CI |
+| An artifact has the title and exactly the `##` headings of its [template](./templates/), in order | Checker: CI |
+| Every section of an artifact has text | Checker: CI |
 | Squash merge is the only merge method | GitHub setting |
 | Nobody pushes to `main` directly | Branch protection. The hook for agents |
 | An agent force-pushes only with `--force-with-lease` | Checker: hook |
@@ -41,6 +43,8 @@ that need judgment.
 | Subject uses the imperative mood, and the body says why | Prose: judgment |
 | Scope names the area changed | Prose: judgment |
 | A new artifact takes the next free number | Prose: open PRs can hold numbers that are not on `main` |
+| A detail goes in the spec or the plan, by the line in [`artifacts.md`](./artifacts.md) | Prose: judgment |
+| An approved artifact changes through a PR to the same file | Prose: judgment |
 | Keep a PR small | Prose: judgment |
 | `## Verification` shows what was run and its result | Prose: judgment |
 
@@ -49,3 +53,6 @@ that need judgment.
 Change the rule, the checker, its test, and this table in the same PR. The owner
 in [`CODEOWNERS`](../.github/CODEOWNERS) approves it. Prefer a check over prose:
 when the same mistake happens twice, make a tool catch it.
+
+The checker reads the headings from the [templates](./templates/), and CI checks
+every artifact. When you change a template, update every artifact in the same PR.

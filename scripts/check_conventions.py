@@ -20,11 +20,13 @@ MAIN = "main"
 ENVIRONMENT_BRANCH_PREFIXES = ("claude/",)
 PR_HEADINGS = ("## Why", "## What changed", "## Verification")
 ARTIFACT_FOLDERS = ("intent", "spec", "plan")
+TEMPLATES = Path(__file__).resolve().parent.parent / "conventions" / "templates"
 
 SUBJECT = re.compile(rf"(?:{'|'.join(TYPES)})(?:\([a-z0-9][a-z0-9._/-]*\))?!?: (?P<text>\S.*)")
 BRANCH = re.compile(rf"(?:{'|'.join(TYPES)})/[a-z0-9]+(?:-[a-z0-9]+)*")
 ARTIFACT = re.compile(r"(?P<number>\d{4})-(?P<slug>[a-z0-9]+(?:-[a-z0-9]+)*)\.md")
 TRAILER = re.compile(r"[A-Za-z][A-Za-z0-9-]*: \S.*")
+COMMENT_BLOCK = re.compile(r"^ {0,3}<!--.*?-->", re.MULTILINE | re.DOTALL)
 SESSION_LINK = re.compile(r"claude\.ai/code/session_")
 AUTOSQUASH = "GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash origin/main"
 
@@ -146,6 +148,48 @@ def check_pr(title, body, subjects):
     return problems
 
 
+def read_sections(text):
+    """Return the title line, and a (heading, has content) pair for each second-level heading."""
+    text = COMMENT_BLOCK.sub(lambda match: "\n" * match[0].count("\n"), text)
+    title, sections = text.partition("\n")[0], []
+    for (_, line), raw in zip(prose_lines(text), text.splitlines()):
+        if line.startswith("## "):
+            sections.append((line, False))
+        elif raw.strip() and sections:
+            sections[-1] = (sections[-1][0], True)
+    return title, sections
+
+
+def check_artifact_content(path):
+    template = f"conventions/templates/{path.parts[0]}.md"
+    template_title, template_sections = read_sections(read(TEMPLATES / f"{path.parts[0]}.md"))
+    prefix = template_title.partition(": ")[0] + ": "
+    expected = [heading for heading, _ in template_sections]
+    title, sections = read_sections(read(path))
+    headings = [heading for heading, _ in sections]
+
+    problems = []
+    if not title.startswith(prefix) or not title.removeprefix(prefix).strip():
+        problems.append(problem("artifact title", f'"{path}" does not start with "{prefix}" and a name',
+                                f'write a first line such as "{prefix}Workflow conventions"'))
+    missing = [heading for heading in expected if heading not in headings]
+    extra = [heading for heading in headings if heading not in expected]
+    if missing:
+        problems.append(problem("artifact headings", f'"{path}" has no {", ".join(missing)}',
+                                f'add it from {template}; if it does not apply, write "None" and the reason'))
+    if extra:
+        problems.append(problem("artifact headings", f'"{path}" has {", ".join(extra)}, which is not in {template}',
+                                "move the text into a section of the template, under a ### heading if it needs one"))
+    if not missing and not extra and headings != expected:
+        problems.append(problem("artifact headings", f'the headings of "{path}" are repeated or out of order',
+                                f"use {', '.join(expected)} once each, in this order"))
+    empty = [heading for heading, has_content in sections if not has_content]
+    if empty:
+        problems.append(problem("artifact content", f'"{path}" has nothing under {", ".join(empty)}',
+                                'write the section, or "None" and the reason'))
+    return problems
+
+
 def check_artifacts(paths):
     problems, slugs, numbers = [], {}, {}
     for path in map(Path, paths):
@@ -158,6 +202,7 @@ def check_artifacts(paths):
             continue
         slugs.setdefault(match["number"], set()).add(match["slug"])
         numbers.setdefault(match["slug"], set()).add(match["number"])
+        problems += check_artifact_content(path)
     for number, found in sorted(slugs.items()):
         if len(found) > 1:
             problems.append(problem("artifact number", f"{number} has the slugs {', '.join(sorted(found))}",
