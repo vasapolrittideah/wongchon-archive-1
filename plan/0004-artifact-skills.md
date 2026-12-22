@@ -63,7 +63,9 @@ How an eval case gets its repository:
 |---|---|
 | `.claude/evals/` | The cases in the next two tables. |
 | `.claude/skills/`, `.claude/agents/` | Fixes for what the first round shows. |
-| `conventions/README.md` | A section, "Change a skill": the two commands, the cost ceiling, who reads the runs, and what the PR reports. |
+| `scripts/second_judge.py` | New. Reads the result file of a round, lets a second model grade the same texts, and lists the grades on which the two differ. The eval tool can grade only its own new runs. |
+| `tests/test_second_judge.py` | New. Tests with a fake `claude` command, so they cost nothing. |
+| `conventions/README.md` | A section, "Change a skill": the commands, the cost ceiling, who reads the runs, and what the PR reports. |
 
 Ten cases with the tag `trigger`. They run only with the skill, and a grader looks
 for the call to the skill:
@@ -73,13 +75,18 @@ for the call to the skill:
 | Starts | A direct request for an intent, a spec, and a plan, each in English and in Thai |
 | Stays silent | "Fix this typo", "What does the spec say?", a small edit to an approved artifact, and a large feature request that does not ask for an artifact |
 
-Nine cases with the tag `quality`, two of them from PR A. They run with and without the skill:
+Ten cases with the tag `quality`, two of them from PR A. They run with and without the skill:
 
 | Shows | Cases |
 |---|---|
 | It asks well | An unclear intent, and a spec with one decision that belongs to the person |
-| It keeps its steps | An intent with no time for questions, a spec whose intent is not on `main`, a scheduled run where nobody can answer, and a request with three separate parts |
+| It keeps its steps | An intent with no time for questions, a spec whose intent is not on `main`, a scheduled run where nobody can answer, a request with three separate parts, and a plan whose spec left out a decision that users notice |
 | The draft is good | An intent, a spec, and a plan, with the answers in the request |
+
+The first round had nine `quality` cases. Its one case for the plan was too easy: every
+run reached the full score, with and without the skill. A harder case replaced it. The
+spec there does not mention a second program that reads the same data, the stickers on
+the books, or a way back. The case with the missing decision was added at the same time.
 
 ## Order of work
 
@@ -94,8 +101,8 @@ Nine cases with the tag `quality`, two of them from PR A. They run with and with
    1. Write the cases. Run each new case once, without the comparison, to find
       mistakes in the case itself.
    2. Ask the owner, then run the first full round.
-   3. The owner grades a sample of drafts before seeing the model's verdicts, and
-      reads the runs that the spec names.
+   3. A second model grades every draft. The owner decides the grades on which the two
+      models differ, and reads the runs that the spec names.
    4. Fix the skills or the cases, and run the changed cases again.
 4. **The real change.** After PR C merges, start change 0005 in a new session with
    the three skills. Change 0004 is done when the plan of 0005 is on `main`.
@@ -114,7 +121,7 @@ plan.
 | The eval tool cannot run this setup | The trial shows it before the other cases exist. If it fails, change the spec first and stop. |
 | A run cannot read `../shared/steps.md` or start the reader | The trial has graders for both. If the shared file cannot be read, move it to where the tool can read it. |
 | The full round costs more than 20 US dollars | In the trial, six runs cost 1.33 US dollars for a case with a draft, and 0.62 for a case that ends at a question. The nine `quality` cases then cost 12 at most. Cut the two cases for the spec under "asks well" and "keeps its steps" first, then ask the owner. |
-| The ceiling applies to one command, and a round has two | Give the `trigger` command 5 US dollars and the `quality` command 15. |
+| The ceiling applies to one command, and a round has two | Give the `trigger` command 3 US dollars, the `quality` command 15, and the second judge 2. The first round used 5 and 15 for the two commands, before the second judge was added. |
 | A run has no person, so the skill takes the path for "nobody can answer" | Each prompt that expects a question says that a person is there to answer. Only the scheduled case says that nobody is. A run has no question tool and ends at the first question, so a case about the draft must answer everything in its request. |
 | The tool deletes the transcripts, and nobody can read the runs | The trial showed that `--keep-temp` keeps the folder of each run, with the transcript in `out/trace.jsonl`. Copy it before deleting the folder. |
 | A shell in a run needs a sandbox | Install `bubblewrap` and `socat` on Linux. In a Claude Code cloud session the trial worked with two limits: a shell command cannot write to the workspace, and it reports exit code 1 even when it works. The agent then uses the file tools. Both sides of the comparison have the same limits. |
@@ -154,8 +161,8 @@ PR C:
   its steps" cases pass in every run. For each skill, the other `quality` cases score
   higher with the skill than without it. A result that misses this is reported as it
   is, and the owner decides what happens next.
-- **The judge:** the PR says how many drafts the owner graded, and how often the
-  owner and the model disagreed.
+- **The judge:** the PR says how many grades the second model gave, on how many the two
+  models differed, and what the owner decided.
 
 The real change:
 

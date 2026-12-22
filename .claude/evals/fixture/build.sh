@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Builds the workspace of an eval case in the current folder, which must be empty:
 # the example project, with the conventions and the checker of this repository.
+# Each argument names a folder next to this script that is added to the project, such as
+# "overdue-intent" for an approved intent.
 set -euo pipefail
 
 fixture=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -11,7 +13,9 @@ if [ -n "$(ls -A)" ]; then
   exit 1
 fi
 
-cp -R "$fixture/project/." .
+for part in project "$@"; do
+  cp -R "$fixture/$part/." .
+done
 # Not named CLAUDE.md in this repository, where Claude Code could load it by mistake.
 cp "$fixture/project-instructions.md" CLAUDE.md
 cp -R "$root/conventions" .
