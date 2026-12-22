@@ -57,3 +57,46 @@ when the same mistake happens twice, make a tool catch it.
 
 The checker reads the headings from the [templates](./templates/), and CI checks
 every artifact. When you change a template, update every artifact in the same PR.
+
+## Change a skill
+
+The checks above do not show whether a skill works. The evals do. They call a model and
+cost money, so CI does not run them. When you change a file in `.claude/skills/` or
+`.claude/agents/`, ask the owner, then run a round and report it in the PR.
+
+A round has two commands. This one shows that each skill starts when it should, and stays
+silent when it should not:
+
+```bash
+claude plugin eval .claude --tag trigger --ablation none --runs 3 --max-cost-usd 3 --judge-model JUDGE --scaffold --keep-temp --no-publish --allow-tools Bash Write Edit
+```
+
+This one compares the work with and without the skill:
+
+```bash
+claude plugin eval .claude --tag quality --ablation with-without --runs 3 --max-cost-usd 15 --judge-model JUDGE --output-dir ROUND --scaffold --keep-temp --no-publish --allow-tools Bash Write Edit
+```
+
+When a rubric or the judge model changes, let a second, stronger model grade the drafts of
+the cases that changed:
+
+```bash
+python3 scripts/second_judge.py ROUND/aggregate-result.json --model STRONGER --case "draft-*" --max-cost-usd 2 --output ROUND/second.json
+```
+
+It lists the grades on which the two models differ. A person decides those, from the rubric
+and the text, without being told who gave which grade.
+
+- **Cost:** a round has a ceiling of 20 US dollars, split over the three commands.
+- **Models:** `JUDGE` and `STRONGER` are model names. Do not use the default judge. In the
+  first trial it failed answers that met every point of a rubric.
+- **Set-up:** on Linux, install `bubblewrap` and `socat` first. Add `--case NAME` to run
+  one case, and `-j 4` to run four at a time.
+- **Read the runs.** `--keep-temp` keeps the folder of each run and prints its path. The
+  transcript is `out/trace.jsonl`. A person reads every failed run. In the first round of a
+  new case, the person also reads one passed run.
+- **Report in the PR:** the model, the scores with and without the skill, the number of runs,
+  the cost, who read the runs, how often the two models differed, and what the person
+  decided.
+- **Do not change a rubric only to make a run pass.** Change it when a person disagrees with
+  the grade, and say so in the PR.
