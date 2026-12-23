@@ -10,7 +10,7 @@ Read the file for your task before you start it:
 
 | Before you | Read |
 |---|---|
-| Change anything in this repository | [`conventions/levels.md`](./conventions/levels.md), to choose the level |
+| Change anything in this repository | [`conventions/levels.md`](./conventions/levels.md), to choose the level, and [`conventions/asking.md`](./conventions/asking.md), for what to ask and to confirm first |
 | Write or change any text in this repository | [`GLOSSARY.md`](./GLOSSARY.md), for the words |
 | Write a commit message | [`conventions/commits.md`](./conventions/commits.md) |
 | Create a branch | [`conventions/branches.md`](./conventions/branches.md) |

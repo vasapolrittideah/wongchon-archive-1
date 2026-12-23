@@ -39,6 +39,8 @@ check", has its everyday meaning. Whether a word has the right meaning is your j
 | PR | A `pull request` on GitHub | `pull request` |
 | agent review | The review of a finished small or medium change by the agent `change-reviewer`. See [levels](./conventions/levels.md#the-agent-review) | `review by an agent` |
 | reading | One use of the agent `fresh-reader` on a draft | |
+| summary | What an agent says that it understood, before the first artifact or the first edit of a change. See [asking and confirming](./conventions/asking.md#the-summary) | |
+| proposal | A name or a place that the agent suggests and the originator will see. One yes can answer several. An artifact in an open PR is "proposed", but it is no proposal | |
 | guarded file | A file that holds an approval or an access. See [levels](./conventions/levels.md#guarded-files) | |
 
 ## The backlog and the labels

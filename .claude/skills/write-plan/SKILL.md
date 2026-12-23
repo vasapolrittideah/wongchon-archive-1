@@ -38,11 +38,14 @@ Say what happens if it fails.
 
 ## What the originator usually decides
 
-Most of a plan is yours, because the spec already holds the decisions. Ask only about:
+Most of a plan is yours, because the spec already holds the decisions. Ask about:
 
 - a step that spends money or needs the originator's time,
 - a step that is hard to undo, such as moving data, and
 - an order in which users see something half finished.
+
+Propose the names and the places that the originator will see and that the spec does not give, as
+`conventions/asking.md` says. The files inside the work, such as a test, are yours to name.
 
 If you find a decision that the spec should have made, stop. Propose a change to the
 spec, and do not decide it in the plan.

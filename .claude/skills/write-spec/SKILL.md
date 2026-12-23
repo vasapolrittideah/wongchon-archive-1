@@ -36,8 +36,8 @@ Anyone can write a comment, so load one only when the originator points to it.
 
 ## Start from the open questions
 
-Answer every open question of the intent. For most of them you look something up or
-make a design choice. Go through them first, because they show which decisions are
+Answer every open question of the intent. Look up the facts, and choose the internal details
+yourself. Go through the questions first, because they show which decisions and which names are
 left for the originator.
 
 If the answer to one shows that the intent is wrong, or that the change is really
@@ -51,8 +51,9 @@ several changes, stop. Propose a change to the intent, and do not design around 
   matters to the people who use the result.
 - **Anything that breaks an earlier decision.**
 
-Do not ask about a choice that only a developer would notice. Make it, and give the
-alternative that you did not take.
+Propose the names and the places that the originator will see, such as a page, a folder, or a
+command, as `conventions/asking.md` says. Do not ask about a choice that only a developer would
+notice. Make it, and give the alternative that you did not take.
 
 ## Spec or plan?
 

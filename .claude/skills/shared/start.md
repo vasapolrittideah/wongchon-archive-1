@@ -16,8 +16,11 @@ intent" or "a spec", because that means "start this change".
 
 If the level needs the other skill, start that one now, and do not repeat what you already did.
 
-Tell the originator the level and the reason, and continue without waiting for an answer. Say it
+Tell the originator the level and the reason, and do not wait for an answer to this. Say it
 again in the message that ends your turn, because the originator may read only that one.
+
+Read `conventions/asking.md` now. It says what to ask, and that you give a summary and wait for a
+yes before you write the first artifact.
 
 ## Start from the backlog
 

@@ -45,9 +45,10 @@ the originator would see if it were true.
 
 ## What the design decides
 
-The shared steps tell you to make design choices yourself. An intent is the exception:
-leave them open. How the result is built, what it looks like, what a message says, and
-what happens in a rare case go under "Open questions", even when you know a good answer.
+The shared steps tell you to choose the internal details, and to ask about the rest of the design.
+An intent is the exception: leave the design open. How the result is built, what it looks like,
+what a message says, and what happens in a rare case go under "Open questions", even when you
+know a good answer.
 If the originator tells you to choose, that covers their decisions, not the design.
 
 ## A good intent

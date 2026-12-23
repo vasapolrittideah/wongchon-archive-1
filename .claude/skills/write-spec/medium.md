@@ -17,6 +17,8 @@ These parts are different from [the page about a spec](./SKILL.md):
 - **Ask what an intent would ask:** who has the problem, what counts as done, what is left out,
   and the limits on money, time, or people. Then ask about the design, as the page about a spec
   says. When the originator names a solution, ask what it is for.
-- **Leave out details for a plan.** Nobody writes one. Decide them during the work.
+- **Give a summary and wait for a yes** before you write the file, as `conventions/asking.md` says.
+- **Leave out details for a plan.** Nobody writes one. Decide them during the work. A name or a place
+  that the originator will see is no such detail, so propose it in the summary.
 - **Keep it to about 100 lines.** If the design shows that the change is full, stop and say so.
   `conventions/levels.md` says how the level goes up.

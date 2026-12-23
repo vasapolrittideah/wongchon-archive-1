@@ -756,7 +756,7 @@ class LevelTest(CheckerTestCase):
                      "scripts/check_conventions.py", ".claude/agents/fresh-reader.md",
                      ".claude/skills/write-plan/SKILL.md", "CLAUDE.md", "conventions/README.md",
                      "conventions/levels.md", "conventions/artifacts.md", "conventions/merging.md",
-                     "conventions/backlog.md", "GLOSSARY.md"):
+                     "conventions/backlog.md", "conventions/asking.md", "GLOSSARY.md"):
             # A guarded file that moves must not drop out of the list without a sign.
             self.assertTrue((ROOT / path).exists(), path)
             for change in ("M", "D"):

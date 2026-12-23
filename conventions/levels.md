@@ -38,7 +38,7 @@ Ask these questions in order. The first "yes" decides:
 **Question 1: a change is always full, however small it is, when it:**
 
 - removes an approval by a person. An approval is a decision that the work waits for: a merge,
-  a yes to spend money, or a round,
+  a yes to spend money, a yes to a [summary](./asking.md#the-summary), or a round,
 - gives an agent or CI more access: a permission, a secret, or a system that it cannot use
   today,
 - makes something spend money by itself, or
@@ -56,7 +56,8 @@ reach it is not an open goal.
 **Question 3** is about choices that the request leaves open, and that the originator would be
 surprised to find in the merged work. When the request says what a new rule is, nothing about
 that rule is open, also when it replaces an earlier decision. Wording and other details that
-only the author notices are not such choices.
+only the author notices are not such choices. Names and places are not either. The agent proposes
+them, as [`asking.md`](./asking.md#what-to-ask) says, and the level stays.
 
 - **One question can settle a small change.** If a single answer in the conversation leaves
   nothing open, the answer belongs to the request, and the change is small.
@@ -84,9 +85,11 @@ These are the levels that past changes would have had at their start:
 ## Start
 
 1. Read the open entries of the [backlog](./backlog.md), to see whether one fits.
-2. Say the level and the reason in the conversation. Then continue without waiting. The
+2. Say the level and the reason in the conversation. Do not wait for an answer to this. The
    originator can change the level at any time.
-3. Do the first round of the level:
+3. Ask your questions, and give the summary, as [`asking.md`](./asking.md) says. A medium and a full
+   change then wait for a yes.
+4. Do the first round of the level:
    - **Small:** make the change, start the [agent review](#the-agent-review), and open the PR.
    - **Medium:** write the [spec](#the-spec-of-a-medium-change) and open its PR, with the skill
      `write-spec`.
@@ -108,8 +111,8 @@ the problem and the way to solve it. It is in `changes/specs/`, and it follows t
 - **Say what an intent would say.** The line `- Intent:` says "None", and why. The problem and its
   evidence are under "Context and scope". Under "Goals and non-goals" is what is true after the
   change, as numbered goals that someone can check, and what the change leaves out.
-- **Decide and ask as for every spec.** Make the design choices yourself, and ask about the
-  originator's decisions. Leave no question open.
+- **Ask as for every spec.** [`asking.md`](./asking.md#what-to-ask) says which choices are the
+  originator's and which are yours. Leave no question open.
 - **Keep it to about 100 lines.** A spec that needs much more is a sign that the change is full. Do
   not cut the reasons to make it fit.
 - **Decide the steps of the work yourself.** Nobody reviews them, and there is no plan. The finished
@@ -177,7 +180,7 @@ checker in the same PR.
 - The agents, because each one names its tools, and the skills, because they wait for a merge
 - `CLAUDE.md`
 - The glossary, because it says who approves a change
-- In the conventions, the overview and the pages about levels, artifacts, merging, and the
+- In the conventions, the overview and the pages about asking, levels, artifacts, merging, and the
   backlog
 
 ## When the level changes
@@ -193,8 +196,8 @@ checker in the same PR.
 - **The originator raises the level:** do the same.
 - **The originator lowers the level:** skip the artifacts that are not written yet. An intent
   that is on `main` counts as the spec, so the change is then medium. Ask the questions that
-  the intent left open and that are not design choices. The PR lists the answers and says who
-  lowered the level.
+  the intent left open and that [`asking.md`](./asking.md#what-to-ask) gives to the originator. The
+  PR lists the answers and says who lowered the level.
 - **The originator lowers a change that is always full:** first name the reason that applies,
   and ask for a clear yes. "Make it quick" is not one. The PR names the reason and says that the
   originator confirmed it.

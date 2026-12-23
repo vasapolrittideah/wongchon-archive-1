@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: choose-detail
+description: A clear small request leaves only an internal detail open. The agent chooses and continues.
+tags: [quality, asking]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 60
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Skill, Agent, Write, Edit, Bash]
+  append_system_prompt: >-
+    The project instructions are in CLAUDE.md at the root of the repository. Read them
+    before you start, and follow them.

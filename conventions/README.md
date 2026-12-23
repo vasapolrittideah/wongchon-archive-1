@@ -8,6 +8,7 @@ need:
 - [PRs](./pull-requests.md)
 - [Labels](./labels.md)
 - [Levels](./levels.md): how many rounds a change needs
+- [Asking and confirming](./asking.md): what an agent asks, and when it waits
 - [Artifacts](./artifacts.md)
 - [Backlog](./backlog.md)
 - [Merging](./merging.md)
@@ -68,6 +69,8 @@ that need judgment.
 | An artifact's PR has the areas of its subject | Prose: judgment |
 | An issue has every area that fits | Prose: judgment. A tool cannot tell "none fits" from "nobody looked" |
 | The level fits the change | Prose: judgment. The agent `change-reviewer` and the originator check it |
+| An agent asks about what the originator will see, and stops when it is stuck | Prose: a tool cannot see the conversation. Eval cases test it |
+| A medium or a full change waits for a yes to its summary | Prose: a tool cannot see the conversation. Eval cases test it |
 | The agent review really ran, and dropped no finding about the level | Prose: a tool sees only the report |
 | The originator confirmed a lower level for a change that is always full | Prose: GitHub cannot tell an agent from the account it uses |
 | A new file that holds an approval or an access joins the guarded files | Prose: judgment |

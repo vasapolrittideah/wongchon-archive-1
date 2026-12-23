@@ -48,7 +48,7 @@ LEVELS = ("small", "medium", "full")
 ARTIFACT_PR_PATHS = (CHANGES, "ROADMAP.md", "references/")
 GUARDED = (".github/workflows/", ".github/CODEOWNERS", ".claude/settings.json", "scripts/check_conventions.py",
            ".claude/agents/", ".claude/skills/", "CLAUDE.md", "GLOSSARY.md", "conventions/README.md", "conventions/levels.md",
-           "conventions/artifacts.md", "conventions/merging.md", "conventions/backlog.md")
+           "conventions/asking.md", "conventions/artifacts.md", "conventions/merging.md", "conventions/backlog.md")
 
 SUBJECT = re.compile(rf"(?P<type>{'|'.join(TYPES)})(?:\((?P<scope>[a-z0-9][a-z0-9._/-]*)\))?!?: (?P<text>\S.*)")
 BRANCH = re.compile(rf"(?:{'|'.join(TYPES)})/[a-z0-9]+(?:-[a-z0-9]+)*")
