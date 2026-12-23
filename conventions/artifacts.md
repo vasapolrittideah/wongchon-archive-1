@@ -44,6 +44,12 @@ git ls-files -z intent spec plan | xargs -0 python3 scripts/check_conventions.py
   folders. Check open PRs too.
 - Copy the template, and replace each comment with your text. The headings and the
   mark `backlog` stay in English, and the text can be in any language.
+- Follow these rules when you write the text:
+  - Use one word for one meaning in the whole artifact. For example, do not call the
+    same thing a "check" in one section and a "validation" in the next.
+  - Use the active voice: "CI checks the branch", not "the branch is checked".
+  - Put the condition before the instruction: "If the check fails, fix the cause."
+  - Put one idea in each sentence.
 - Put a detail in the spec if changing it changes a trade-off or something a user
   relies on. Otherwise put it in the plan. For example, "CI is the authority, and
   the hook gives early feedback" is a spec decision. The hook's settings belong in
