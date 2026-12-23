@@ -73,6 +73,7 @@ that need judgment.
 | Work that waits is marked, and work that is not planned is not | Prose: judgment. The merge approves it |
 | The first PR of a change that starts from an entry has `Closes #N` | Prose: a tool cannot know where a change came from |
 | An agent asks before it adds or drops other work in the backlog | Prose: GitHub cannot tell an agent from the account it uses |
+| The title of an issue is clear without its body | Prose: judgment |
 | An approved artifact changes through a PR to the same file | Prose: judgment |
 | Keep a PR small | Prose: judgment |
 | `## Verification` shows what was run and its result | Prose: judgment |

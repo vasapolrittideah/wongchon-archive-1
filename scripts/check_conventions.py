@@ -398,7 +398,7 @@ def check_marks(path, text):
     marks, unreadable = read_marks(text)
     problems = [problem("backlog mark", f'line {number} of "{path}" has no name that can be read',
                         "write the name in bold on one line, with a number only at its end, "
-                        "such as - `backlog` **Export the report (#23).**")
+                        "such as - `backlog` **Export the monthly report as a spreadsheet (#23).**")
                 for number in unreadable]
     names = [name for name, _ in marks]
     for name in dict.fromkeys(name for name in names if names.count(name) > 1):
