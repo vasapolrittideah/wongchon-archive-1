@@ -1,6 +1,6 @@
 ---
 type: llm
-focus: { source: file, path: plan/0002-several-copies.md }
+focus: { source: file, path: changes/plans/0002-several-copies.md }
 ---
 The approved design has these goals:
 

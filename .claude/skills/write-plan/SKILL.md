@@ -14,7 +14,9 @@ This page adds only what is special to a plan.
 ## What to read
 
 - `conventions/templates/plan.md` for the sections.
-- The intent and the spec on `main`. Every goal of the spec needs a proof in the plan.
+- The intent and the spec on `main`. Every goal of the spec needs a proof in the plan. If one of
+  them is missing, or the spec still says that it has no intent, stop and say so. A medium change
+  has no plan, and `conventions/levels.md` says what comes first when its level goes up.
 - Every file that the change touches, not only its name. Also read its tests, and
   whatever else uses it.
 - `conventions/pull-requests.md` for the size of a PR.

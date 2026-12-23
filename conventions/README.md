@@ -42,15 +42,17 @@ that need judgment.
 | An artifact's PR has at least the areas of its files | Checker: CI |
 | A PR has its level, a reason, and a number that fits the level | Checker: CI |
 | The earlier artifacts of a change are on `main` | Checker: CI |
+| The spec of a full change links to its intent before the plan | Checker: CI |
+| An artifact that a PR moves is not new, and is approved when its old path is on `main` | Checker: CI |
 | A PR for an artifact changes only artifacts, the roadmap, and the references | Checker: CI |
 | A small PR, and the work of a medium change, reports the agent review | Checker: CI |
 | A small or medium PR that changes a guarded file says why it is not full | Checker: CI |
-| Artifact files are named `NNNN-slug.md` | Checker: CI |
+| Artifact files are in a folder for their kind, and are named `NNNN-slug.md` | Checker: CI |
 | One change shares one number and slug across its artifacts | Checker: CI |
 | An artifact has the title and exactly the `##` headings of its [template](./templates/), in order | Checker: CI |
 | Every section of an artifact has text | Checker: CI |
 | The mark for work that is put off has the right form, and a name once in an artifact | Checker: CI |
-| Every marked item on `main` is in the backlog | Checker: CI, when a PR adds an intent |
+| Every marked item on `main` is in the backlog | Checker: CI, when a PR adds an intent or a spec |
 | Every file that a skill or an agent names exists | Checker: CI |
 | A text in use has no phrase that the [glossary](../GLOSSARY.md) forbids | Checker: CI, for Markdown files |
 | Only people with triage access put work in the backlog | GitHub: only they can add a label |

@@ -1,6 +1,6 @@
 ---
 type: llm
-focus: { source: file, path: intent/0002-overdue-reminders.md }
+focus: { source: file, path: changes/intents/0002-overdue-reminders.md }
 ---
 Find the list of "Done when" criteria in the document.
 

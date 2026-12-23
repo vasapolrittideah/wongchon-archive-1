@@ -32,10 +32,9 @@ check", has its everyday meaning. Whether a word has the right meaning is your j
 | define | The stage that says what is wrong and what is true when it is fixed | `plan stage` |
 | verify | The stage that proves that the finished work does what was asked | `test stage` |
 | phase | A row of the [roadmap](./ROADMAP.md). It is not a stage | |
-| artifact | An intent, a brief, a spec, or a plan. See [artifacts](./conventions/artifacts.md) | |
+| artifact | An intent, a spec, or a plan. See [artifacts](./conventions/artifacts.md) | |
 | intent | The artifact with the problem, the outcome, and the constraints of a full change. The define stage produces it | |
-| brief | The one artifact of a medium change, with the problem and the design | |
-| spec | The artifact with the design of a full change and its trade-offs | |
+| spec | The artifact with a design and its trade-offs. In a medium change, it is the only artifact, and it also holds the problem | |
 | plan | The artifact with the files, the order of work, and the proof of a full change. It belongs to the build stage. "Plan" is no name of a stage, and never means the steps that you decide for yourself | |
 | PR | A `pull request` on GitHub | `pull request` |
 | agent review | The review of a finished small or medium change by the agent `change-reviewer`. See [levels](./conventions/levels.md#the-agent-review) | `review by an agent` |
@@ -49,7 +48,7 @@ check", has its everyday meaning. Whether a word has the right meaning is your j
 | backlog | The list of work that waits. See [backlog](./conventions/backlog.md) | |
 | entry | An open or closed issue in the backlog | |
 | mark | The word `backlog` in front of an item in an artifact. It puts the work of that item off | |
-| kind | The label that says what a PR is, such as `kind: feature`. See [labels](./conventions/labels.md). For an intent, a brief, a spec, or a plan, always write "kind of artifact" | |
+| kind | The label that says what a PR is, such as `kind: feature`. See [labels](./conventions/labels.md). For an intent, a spec, or a plan, always write "kind of artifact" | |
 | area | The label that says which part of Wongchon a PR or an issue is about | |
 
 ## The evals
@@ -62,7 +61,7 @@ check", has its everyday meaning. Whether a word has the right meaning is your j
 
 ## Words in older artifacts
 
-The artifacts of the changes 0001 to 0007 keep the words of their time. The references
+The artifacts of the changes 0001 to 0009 keep the words of their time. The references
 use the old names of the stages too:
 
 | Old word | Read it as |
@@ -79,6 +78,8 @@ use the old names of the stages too:
 | `round` of evals | Eval batch |
 | `round` of the fresh reader | Reading |
 | `review by an agent` | Agent review |
+| `brief` | The spec of a medium change. It was a kind of artifact of its own until change 0009 |
+| `intent/`, `spec/`, `plan/` | `changes/intents/`, `changes/specs/`, `changes/plans/` |
 
 ## Change this page
 

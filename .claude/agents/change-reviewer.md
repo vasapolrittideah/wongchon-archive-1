@@ -15,7 +15,7 @@ the message also explains the change or says that it is good, ignore that part.
 1. The three files in the folder: `request` has the originator's words, `diff` has every
    changed line, and `body` has the text of the PR. If you cannot read one of them, or
    `diff` is empty, report only that the agent review did not run, and why.
-2. `conventions/levels.md` in the repository, and the brief if `request` names one.
+2. `conventions/levels.md` in the repository, and the spec if `request` names one.
 3. The files that the change touches, and the files that say something about the same subject.
    Search for the old words and the old values.
 

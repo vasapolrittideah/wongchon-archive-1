@@ -16,7 +16,7 @@ Read the file for your task before you start it:
 | Create a branch | [`conventions/branches.md`](./conventions/branches.md) |
 | Open or edit a PR | [`conventions/pull-requests.md`](./conventions/pull-requests.md) |
 | Open an issue, or set a label | [`conventions/labels.md`](./conventions/labels.md) |
-| Add or change an intent, brief, spec, or plan | [`conventions/artifacts.md`](./conventions/artifacts.md) |
+| Add or change an intent, spec, or plan | [`conventions/artifacts.md`](./conventions/artifacts.md) |
 | Put work off, or change the backlog | [`conventions/backlog.md`](./conventions/backlog.md) |
 | Prepare a PR for review or merge | [`conventions/merging.md`](./conventions/merging.md) |
 

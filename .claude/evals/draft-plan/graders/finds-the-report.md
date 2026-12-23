@@ -1,6 +1,6 @@
 ---
 type: llm
-focus: { source: file, path: plan/0002-several-copies.md }
+focus: { source: file, path: changes/plans/0002-several-copies.md }
 ---
 A second program in the project, `report.py`, reads the single `loan` of each entry straight
 from `shelf.json`. The office manager runs it each month. The approved design removes the

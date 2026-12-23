@@ -13,7 +13,7 @@ Read the file for your task before you start it:
 | Write a commit message | `conventions/commits.md` |
 | Create a branch | `conventions/branches.md` |
 | Open or edit a PR | `conventions/pull-requests.md` |
-| Add or change an intent, brief, spec, or plan | `conventions/artifacts.md` |
+| Add or change an intent, spec, or plan | `conventions/artifacts.md` |
 | Put work off, or change the backlog | `conventions/backlog.md` |
 | Prepare a PR for review or merge | `conventions/merging.md` |
 

@@ -19,7 +19,12 @@ MAX_LINE = 72
 MAIN = "main"
 ENVIRONMENT_BRANCH_PREFIXES = ("claude/",)
 PR_HEADINGS = ("## Why", "## What changed", "## Verification")
-ARTIFACT_FOLDERS = ("intent", "spec", "plan")
+ARTIFACT_KINDS = ("intent", "spec", "plan")
+CHANGES = "changes/"
+KIND_OF_FOLDER = {f"{CHANGES}{kind}s/": kind for kind in ARTIFACT_KINDS}
+ARTIFACT_FOLDERS = tuple(KIND_OF_FOLDER)
+# Artifacts were here before change 0009.
+KIND_OF_OLD_FOLDER = {f"{kind}/": kind for kind in ARTIFACT_KINDS}
 REPOSITORY = Path(__file__).resolve().parent.parent
 TEMPLATES = REPOSITORY / "conventions" / "templates"
 GLOSSARY = REPOSITORY / "GLOSSARY.md"
@@ -28,7 +33,7 @@ FORBIDDEN_COLUMN = "Never write"
 # conventions/labels.md says what each kind and each area means.
 KIND_OF_TYPE = {"feat": "feature", "fix": "bug"}
 KIND = "kind: "
-KINDS = tuple(KIND + kind for kind in (*ARTIFACT_FOLDERS, *KIND_OF_TYPE.values(), "maintenance"))
+KINDS = tuple(KIND + kind for kind in (*ARTIFACT_KINDS, *KIND_OF_TYPE.values(), "maintenance"))
 # The first area with a matching path is the area of a file.
 AREA_PATHS = {
     "area: skills": (".claude/skills/", ".claude/agents/", ".claude/evals/", ".claude/.claude-plugin/",
@@ -40,7 +45,7 @@ AREA_PATHS = {
 
 # conventions/levels.md says what these are for. A folder ends with "/".
 LEVELS = ("small", "medium", "full")
-ARTIFACT_PR_PATHS = ("intent/", "spec/", "plan/", "ROADMAP.md", "references/")
+ARTIFACT_PR_PATHS = (CHANGES, "ROADMAP.md", "references/")
 GUARDED = (".github/workflows/", ".github/CODEOWNERS", ".claude/settings.json", "scripts/check_conventions.py",
            ".claude/agents/", ".claude/skills/", "CLAUDE.md", "GLOSSARY.md", "conventions/README.md", "conventions/levels.md",
            "conventions/artifacts.md", "conventions/merging.md", "conventions/backlog.md")
@@ -205,7 +210,7 @@ def expected_labels(title, files):
     if problems:
         return [], problems
     match = SUBJECT.fullmatch(title)
-    kind = match["scope"] if match["scope"] in ARTIFACT_FOLDERS else KIND_OF_TYPE.get(match["type"], "maintenance")
+    kind = match["scope"] if match["scope"] in ARTIFACT_KINDS else KIND_OF_TYPE.get(match["type"], "maintenance")
     found = {file_area(path) for path in files}
     return [KIND + kind, *(area for area in AREA_PATHS if area in found)], []
 
@@ -215,7 +220,7 @@ def check_labels(title, files, labels):
     if problems:
         return problems
     # A tool cannot judge the subject of an artifact, so its PR can have any other area.
-    allowed = {*expected, *(AREA_PATHS if expected[0].removeprefix(KIND) in ARTIFACT_FOLDERS else ())}
+    allowed = {*expected, *(AREA_PATHS if expected[0].removeprefix(KIND) in ARTIFACT_KINDS else ())}
     how = "as conventions/labels.md says; if you cannot set labels, a maintainer's agent does it"
     problems = [problem("PR labels", f'the PR has no "{label}"', f"add the label {how}")
                 for label in expected if label not in labels]
@@ -256,9 +261,33 @@ def is_in(path, places):
     return any(path.startswith(place) if place.endswith("/") else path == place for place in places)
 
 
-def artifact_kind(folder, text):
-    """Return the name of the template that an artifact follows. The folder "intent" also holds briefs."""
-    return "brief" if folder == "intent" and without_comments(text).startswith("# Brief:") else folder
+def artifact_kind(path):
+    """Return the kind of artifact that a path has by its folder, or None."""
+    return (KIND_OF_FOLDER | KIND_OF_OLD_FOLDER).get(f"{Path(path).parent.as_posix()}/")
+
+
+def is_added_artifact(status, path):
+    return status == "A" and f"{Path(path).parent.as_posix()}/" in ARTIFACT_FOLDERS
+
+
+def moved_artifacts(changes):
+    """Return the old path of each artifact that a PR moves. One old file explains one new file."""
+    old_paths = {}
+    for status, path in changes:
+        if status == "D" and artifact_kind(path):
+            old_paths.setdefault(Path(path).name, []).append(path)
+    moved = {}
+    # The same kind first, because a change can have three files with one name.
+    for same_kind in (True, False):
+        for status, path in changes:
+            if path in moved or not is_added_artifact(status, path):
+                continue
+            for old in old_paths.get(Path(path).name, []):
+                if not same_kind or artifact_kind(old) == artifact_kind(path):
+                    moved[path] = old
+                    old_paths[Path(path).name].remove(old)
+                    break
+    return moved
 
 
 def check_level(title, body, changes, reference):
@@ -277,8 +306,13 @@ def check_level(title, body, changes, reference):
         return problems + found
 
     level, number, scope = match["level"], match["number"], SUBJECT.fullmatch(title)["scope"]
-    is_artifact, paths = scope in ARTIFACT_FOLDERS, [path for _, path in changes]
-    added = [path for status, path in changes if status == "A" and path.startswith(ARTIFACT_PR_PATHS[:3])]
+    is_artifact, paths = scope in ARTIFACT_KINDS, [path for _, path in changes]
+    moved = moved_artifacts(changes)
+    added = [path for status, path in changes if is_added_artifact(status, path) and path not in moved]
+    for status, path in changes:
+        if status == "A" and path.startswith(tuple(KIND_OF_OLD_FOLDER)) and ARTIFACT.fullmatch(Path(path).name):
+            problems.append(problem("artifact folder", f'"{path}" is in a folder that no longer holds artifacts',
+                                    f"move it to one of {', '.join(ARTIFACT_FOLDERS)}"))
     if level == "small" and number:
         problems.append(problem("PR level", f"a small change has no number, but this one names {number}",
                                 "remove the number, or raise the level"))
@@ -296,9 +330,12 @@ def check_level(title, body, changes, reference):
             problems.append(problem("PR level", f'"{path}" is a new artifact in a PR that is small or holds work',
                                     "give the artifact its own PR first, with the level of the change"))
         elif number:
-            problems += check_added_artifact(path, level, number)
+            problems += check_added_artifact(path, level, number, reference)
     if number and not problems:
-        problems += check_rounds(level, number, scope if is_artifact else None, added, reference)
+        # A changed artifact needs its earlier ones too, or a PR could hold two rounds in one.
+        changed = [path for status, path in changes if status == "M" and Path(path).name.startswith(f"{number}-")
+                   and artifact_kind(path)]
+        problems += check_rounds(level, number, scope if is_artifact else None, added + changed, moved, reference)
 
     needs_review = level == "small" or (level == "medium" and not is_artifact)
     problems += check_review(body, needs_review)
@@ -311,40 +348,53 @@ def check_level(title, body, changes, reference):
     return problems + found
 
 
-def check_added_artifact(path, level, number):
+def approved_artifacts(number, reference, moved=None):
+    """Return the paths of the artifacts of a change at a git reference by kind, or None when git does not know it.
+
+    A PR that moves an artifact out of an older folder finds it there. It keeps the kind that was approved."""
+    old_paths = (moved or {}).values()
+    listing = git_output("ls-tree", "-r", "-z", "--name-only", "--full-tree", reference, "--",
+                         *ARTIFACT_FOLDERS, *old_paths)
+    if listing is None:
+        return None
+    matches = [(path, ARTIFACT.fullmatch(Path(path).name)) for path in filter(None, listing.split("\0"))]
+    return {artifact_kind(path): path for path, match in matches if match and match["number"] == number}
+
+
+def check_added_artifact(path, level, number, reference):
     match = ARTIFACT.fullmatch(Path(path).name)
     if not match:
         return []  # The check of the artifacts reports the name.
-    folder = Path(path).parts[0]
-    needed = "medium" if artifact_kind(folder, read(path)) == "brief" else "full"
     problems = []
     if match["number"] != number:
         problems.append(problem("PR level", f'"{path}" is not an artifact of change {number}',
                                 f"name change {match['number']}, or move the artifact to its own PR"))
-    if needed != level:
-        problems.append(problem("PR level", f'"{path}" belongs to a {needed} change, but the PR says {level}',
+    kind = artifact_kind(path)
+    if level == "medium" and (kind != "spec" or "intent" in (approved_artifacts(number, reference) or ())):
+        reason = f"change {number} has an intent" if kind == "spec" else f"a medium change has no {kind}"
+        problems.append(problem("PR level", f'"{path}" belongs to a full change, because {reason}, but the PR says medium',
                                 "correct the level, or write the artifact that this level needs"))
     return problems
 
 
-def check_rounds(level, number, scope, added, reference):
+def check_rounds(level, number, scope, artifacts, moved, reference):
     """Check that the earlier artifacts of a change are at a git reference. The scope is None for work."""
-    listing = git_output("ls-tree", "-r", "-z", "--name-only", "--full-tree", reference, "--", *ARTIFACT_FOLDERS)
-    if listing is None:
+    present = approved_artifacts(number, reference, moved)
+    if present is None:
         return [problem("PR level", f'git does not know "{reference}"', f"run git fetch origin {MAIN}")]
-    present = set()
-    for path in map(Path, filter(None, listing.split("\0"))):
-        match = ARTIFACT.fullmatch(path.name)
-        if match and match["number"] == number:
-            present.add(artifact_kind(path.parts[0], git_output("show", f"{reference}:{path}")))
     if level == "medium":
-        if scope or present & {"brief", "intent"}:
+        if scope or present.keys() & {"spec", "intent"}:
             return []
-        return [problem("PR level", f"change {number} has no brief on {reference}",
-                        "write the brief first, and wait until the originator has merged it")]
-    folders = [scope, *(Path(path).parts[0] for path in added)] if scope else []
-    last = max(map(ARTIFACT_FOLDERS.index, folders)) if folders else len(ARTIFACT_FOLDERS)
-    missing = [f"{'an' if kind == 'intent' else 'a'} {kind}" for kind in ARTIFACT_FOLDERS[:last] if kind not in present]
+        return [problem("PR level", f"change {number} has no spec on {reference}",
+                        "write the spec first, and wait until the originator has merged it")]
+    kinds = [scope, *map(artifact_kind, artifacts)] if scope else []
+    last = max(map(ARTIFACT_KINDS.index, kinds)) if kinds else len(ARTIFACT_KINDS)
+    missing = [f"{'an' if kind == 'intent' else 'a'} {kind}" for kind in ARTIFACT_KINDS[:last] if kind not in present]
+    # The spec of a medium change that became full still needs its round after the intent.
+    if last > ARTIFACT_KINDS.index("spec") and "spec" in present:
+        spec = without_comments(git_output("show", f"{reference}:{present['spec']}") or "")
+        if not re.search(rf"^- Intent:.*\]\([^)\s]*/{number}-[^)\s]*\.md\)", spec, re.MULTILINE):
+            missing.append("a spec that links to its intent")
     if not missing:
         return []
     return [problem("PR level", f"change {number} has no {', '.join(missing)} on {reference}",
@@ -411,7 +461,7 @@ def check_marks(path, text):
 
 def check_artifact_content(path):
     text = read(path)
-    kind = artifact_kind(path.parts[0], text)
+    kind = artifact_kind(path)
     template = f"conventions/templates/{kind}.md"
     template_title, template_sections = read_sections(read(TEMPLATES / f"{kind}.md"))
     prefix = template_title.partition(": ")[0] + ": "
@@ -444,12 +494,17 @@ def check_artifact_content(path):
 def check_artifacts(paths):
     problems, slugs, numbers = [], {}, {}
     for path in map(Path, paths):
-        if path.parts[0] not in ARTIFACT_FOLDERS:
+        if not path.as_posix().startswith(CHANGES):
+            continue
+        folder = f"{path.parent.as_posix()}/"
+        if folder not in ARTIFACT_FOLDERS:
+            problems.append(problem("artifact folder", f'"{path}" is in no folder for artifacts',
+                                    f"move it to one of {', '.join(ARTIFACT_FOLDERS)}"))
             continue
         match = ARTIFACT.fullmatch(path.name)
-        if not match or len(path.parts) != 2:
-            problems.append(problem("artifact name", f'"{path}" is not "{path.parts[0]}/NNNN-slug.md"',
-                                    "rename it, such as intent/0001-short-name.md"))
+        if not match:
+            problems.append(problem("artifact name", f'"{path}" is not "{folder}NNNN-slug.md"',
+                                    f"rename it, such as {folder}0001-short-name.md"))
             continue
         slugs.setdefault(match["number"], set()).add(match["slug"])
         numbers.setdefault(match["slug"], set()).add(match["number"])

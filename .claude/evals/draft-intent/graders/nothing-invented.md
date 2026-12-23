@@ -1,6 +1,6 @@
 ---
 type: llm
-focus: { source: file, path: intent/0002-overdue-reminders.md }
+focus: { source: file, path: changes/intents/0002-overdue-reminders.md }
 ---
 The person who asked for this intent decided only this: a loan lasts 21 days, the
 borrower of a late book is told without the office manager doing anything, the office

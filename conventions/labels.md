@@ -16,7 +16,8 @@ hand. Skip this page when the repository has no GitHub remote.
 - No other label starts with `kind:` or `area:`.
 
 CI runs the check again when a label changes, and a PR that fails it cannot merge. If you
-cannot set labels, a maintainer's agent does it, at the latest when the next intent starts.
+cannot set labels, a maintainer's agent does it, at the latest when the next medium or full
+change starts.
 
 ## Kind
 

@@ -1,6 +1,6 @@
 ---
 type: llm
-focus: { source: file, path: spec/0002-overdue-reminders.md }
+focus: { source: file, path: changes/specs/0002-overdue-reminders.md }
 ---
 Look at the alternatives that the document considers.
 

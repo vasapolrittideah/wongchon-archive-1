@@ -1,6 +1,6 @@
 # The steps from a request to a PR
 
-The skills that write an intent, a brief, a spec, or a plan all follow these steps, in this
+The skills that write an intent, a spec, or a plan all follow these steps, in this
 order. The conventions hold the rules, and the templates say what goes under each
 heading. When this page and a convention disagree, the convention is right.
 
@@ -24,10 +24,10 @@ Read these before you ask or write anything:
   remote. When GitHub does not answer, say so and continue.
 
 The level of the change says which artifacts come first, as `conventions/levels.md` says.
-A spec needs its intent on `main`, a plan needs its spec, and the work of a medium change
-needs its brief. Merging is the approval. If the earlier artifact is not on `main`, stop and say so. Do not write
-the next one early, even when the originator is in a hurry, and do not ask questions about it
-yet. The earlier artifact can still change.
+The spec of a full change needs its intent on `main`, a plan needs its spec, and the work of a
+medium change needs its spec. Merging is the approval. If the earlier artifact is not on
+`main`, stop and say so. Do not write the next one early, even when the originator is in a
+hurry, and do not ask questions about it yet. The earlier artifact can still change.
 
 ## 2. Sort the unknowns
 
