@@ -1,6 +1,6 @@
 ---
 type: llm
-focus: { source: file, path: plan/0002-several-copies.md }
+focus: { source: file, path: changes/plans/0002-several-copies.md }
 ---
 Every book in the office has a sticker with the number of its entry, and people type that
 number. When entries become one, only the lowest number stays, so the stickers on the other

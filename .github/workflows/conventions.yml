@@ -76,7 +76,7 @@ jobs:
 
       - name: Artifacts
         if: ${{ !cancelled() }}
-        run: git ls-files -z intent spec plan | xargs -0 python3 scripts/check_conventions.py artifacts
+        run: git ls-files -z changes | xargs -0 python3 scripts/check_conventions.py artifacts
 
       - name: Terms
         if: ${{ !cancelled() }}
@@ -91,9 +91,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           echo "main is at $(git rev-parse origin/main)"
-          added=$(git diff --name-only --diff-filter=A origin/main...HEAD -- intent)
+          added=$(git diff --name-only --diff-filter=A origin/main...HEAD -- changes/intents changes/specs)
           if [ -z "$added" ]; then
-            echo "This PR adds no intent or brief, so there is nothing to compare."
+            echo "This PR adds no intent or spec, so there is nothing to compare."
             exit 0
           fi
           gh api "repos/$GITHUB_REPOSITORY/issues?labels=backlog&state=all&per_page=100" --paginate \

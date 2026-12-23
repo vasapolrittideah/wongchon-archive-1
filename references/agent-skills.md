@@ -51,7 +51,7 @@ define the process, and they win where the two conflict.
 - **Its file names and document templates.** Wongchon has its own
   [templates](../conventions/templates/).
 - **Support for other coding agents.** The
-  [foundation intent](../intent/0001-wongchon-foundation.md) limits Wongchon to Claude
+  [foundation intent](../changes/intents/0001-wongchon-foundation.md) limits Wongchon to Claude
   Code.
 - **The skills for building, testing, and shipping.** Wongchon has no skills for those
   stages yet.

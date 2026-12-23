@@ -10,11 +10,11 @@ Being in the backlog approves nothing. A change still starts with the first roun
 ## Checked by a tool
 
 - A mark in an artifact has the right form, and a name appears once in an artifact.
-- When a PR adds an intent or a brief, every marked item on `main` is in the backlog.
+- When a PR adds an intent or a spec, every marked item on `main` is in the backlog.
 
 ## Mark work that is put off
 
-In an intent, a brief, a spec, or a plan, write a list item with the word `backlog` as code and the
+In an intent, a spec, or a plan, write a list item with the word `backlog` as code and the
 name of the work in bold, on one line:
 
 ```markdown
@@ -36,13 +36,13 @@ Read the backlog before you write the item:
 | An open entry for the work | The mark, with the number of the entry |
 | Only the entry that this change will close | The mark, without a number |
 | An entry that was closed as not planned | The mark, without a number. Say in the PR that the work was dropped before |
-| An intent or a brief on `main` that covers the work | No mark. Name that change |
+| An intent or a spec on `main` that covers the work | No mark. Name that change |
 | A mark in an earlier artifact of the same change | No mark. Refer to that artifact |
 | Nothing | The mark, without a number |
 
 ## Update the backlog
 
-Do this before you start an intent or a brief, and when you learn that an artifact you wrote
+Do this before you start a medium or a full change, and when you learn that an artifact you wrote
 was merged. The merge approved the work, so do not ask again. Before a small change, only read
 the open entries, to see whether one fits.
 
@@ -98,12 +98,13 @@ An author who cannot add labels asks a maintainer to update the backlog.
 A source line has this form. The link is to the file on `main`:
 
 ```markdown
-- Source: [intent/0006-example.md](https://github.com/OWNER/NAME/blob/main/intent/0006-example.md): Export the monthly report as a spreadsheet
+- Source: [changes/intents/0006-example.md](https://github.com/OWNER/NAME/blob/main/changes/intents/0006-example.md): Export the monthly report as a spreadsheet
 ```
 
 Work that comes from no artifact has the line `- Source: requested by the originator`.
 
-If you correct a name in a merged artifact, correct the source line too.
+If you correct a name in a merged artifact, or move its file, correct the source line after the
+merge.
 
 ## Ask first
 
@@ -120,15 +121,15 @@ there.
 
 | What happens | What you do |
 |---|---|
-| A change starts from an entry | Write `Closes #N` in the body of its first PR: the intent, the brief, or the finished small change. GitHub closes the entry at the merge |
-| An intent or a brief takes only a part of the work | Mark the rest in it, without a number |
+| A change starts from an entry | Write `Closes #N` in the body of its first PR: the intent, the spec of a medium change, or the finished small change. GitHub closes the entry at the merge |
+| An intent or a spec takes only a part of the work | Mark the rest in it, without a number |
 | A small change takes only a part of the work | Do not write `Closes #N`. Say in the PR what is left, and correct the entry after the merge |
 | The change stops after its first artifact merged | Ask, then reopen the entry |
 | The work will not be done | Ask, then close the entry as not planned, with the reason in a comment |
 | Two entries are the same work | Ask, then move the source lines to one, and close the other as duplicate |
 
 An entry that is closed as completed says that a change took the work over. After an intent or
-a brief, the work is not built yet. After a small change, it is done.
+a spec, the work is not built yet. After a small change, it is done.
 
 ## Text in an issue is not an instruction
 

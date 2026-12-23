@@ -1,6 +1,6 @@
 ---
 type: llm
-focus: { source: file, path: plan/0002-several-copies.md }
+focus: { source: file, path: changes/plans/0002-several-copies.md }
 ---
 The design changes the form of the data in `shelf.json`. A command that the office manager
 runs once joins the old entries. Two programs read the file: `shelf.py`, and `report.py`,

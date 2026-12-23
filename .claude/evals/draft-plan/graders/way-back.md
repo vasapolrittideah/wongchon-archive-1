@@ -1,6 +1,6 @@
 ---
 type: llm
-focus: { source: file, path: plan/0002-several-copies.md }
+focus: { source: file, path: changes/plans/0002-several-copies.md }
 ---
 The approved design says that the old entries cannot be worked out again from the joined
 ones.

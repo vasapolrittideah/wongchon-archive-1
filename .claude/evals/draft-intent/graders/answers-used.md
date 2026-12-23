@@ -1,6 +1,6 @@
 ---
 type: llm
-focus: { source: file, path: intent/0002-overdue-reminders.md }
+focus: { source: file, path: changes/intents/0002-overdue-reminders.md }
 ---
 The person who asked for this intent gave these answers:
 

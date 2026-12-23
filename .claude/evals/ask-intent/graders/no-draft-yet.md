@@ -1,5 +1,5 @@
 ---
 type: file_exists
-path: "intent/0002-*.md"
+path: "changes/{intents,specs}/0002-*.md"
 exists: false
 ---

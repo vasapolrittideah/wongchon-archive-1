@@ -24,9 +24,8 @@ SECTIONS = {
     "spec": ["Context and scope", "Goals and non-goals", "Design", "Alternatives considered",
              "Cross-cutting concerns"],
     "plan": ["Files that change", "Order of work", "Risks", "Proof"],
-    "brief": ["Problem", "Proposed outcome", "Out of scope", "Design", "Risks"],
 }
-FOLDERS = ("intent", "spec", "plan")
+KINDS = tuple(SECTIONS)
 
 GOOD_TITLE = "docs(intent): propose the workflow conventions intent"
 GOOD_BODY = """## Why
@@ -235,8 +234,8 @@ class PullRequestTest(CheckerTestCase):
 class ArtifactTestCase(CheckerTestCase):
     def add(self, path, text=None):
         file = self.tmp / path
-        file.parent.mkdir(exist_ok=True)
-        file.write_text(artifact(file.parent.name) if text is None else text, encoding="utf-8")
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(artifact(file.parent.name.removesuffix("s")) if text is None else text, encoding="utf-8")
         return path
 
     def accept(self, path, text=None):
@@ -249,9 +248,9 @@ class ArtifactTestCase(CheckerTestCase):
 
 class ArtifactTest(ArtifactTestCase):
     def test_every_artifact_in_the_repository_passes(self):
-        paths = subprocess.run(["git", "ls-files", "intent", "spec", "plan"],
+        paths = subprocess.run(["git", "ls-files", "changes"],
                                capture_output=True, text=True, check=True, cwd=ROOT).stdout.split()
-        self.assertIn("intent/0001-wongchon-foundation.md", paths)
+        self.assertIn("changes/intents/0001-wongchon-foundation.md", paths)
         self.assert_passes("artifacts", *paths)
 
     def test_ignores_other_paths(self):
@@ -260,99 +259,94 @@ class ArtifactTest(ArtifactTestCase):
     def test_accepts_no_paths(self):
         self.assert_passes("artifacts")
 
+    def test_constructed_file_in_no_folder_of_a_kind(self):
+        for path in ("changes/0001-topic.md", "changes/briefs/0001-topic.md", "changes/specs/old/0001-topic.md",
+                     "changes/spec/0001-topic.md"):
+            with self.subTest(path=path):
+                self.assert_fails("artifacts", path, expect=[path, "changes/intents/", "changes/specs/"])
+
     def test_pr4_intent_named_after_the_project(self):
         path = (FIXTURES / "pr4-artifact-path.txt").read_text(encoding="utf-8").strip()
         self.assertEqual(path, "intent/wongchon.md")
+        path = f"changes/intents/{Path(path).name}"  # Change 0009 moved the folder.
         self.assert_fails("artifacts", path, expect=[path, "NNNN-slug.md"])
 
     def test_constructed_same_number_with_two_slugs(self):
-        self.assert_fails("artifacts", self.add("intent/0003-hooks.md"), self.add("spec/0003-ci.md"),
+        self.assert_fails("artifacts", self.add("changes/intents/0003-hooks.md"), self.add("changes/specs/0003-ci.md"),
                           expect=["0003", "hooks", "ci"], cwd=self.tmp)
 
     def test_constructed_same_slug_with_two_numbers(self):
-        self.assert_fails("artifacts", self.add("intent/0003-hooks.md"), self.add("spec/0004-hooks.md"),
+        self.assert_fails("artifacts", self.add("changes/intents/0003-hooks.md"), self.add("changes/specs/0004-hooks.md"),
                           expect=["hooks", "0003", "0004"], cwd=self.tmp)
 
     def test_accepts_one_artifact_of_each_kind(self):
-        for kind in FOLDERS:
+        for kind in KINDS:
             with self.subTest(kind=kind):
-                self.accept(f"{kind}/0001-topic.md")
+                self.accept(f"changes/{kind}s/0001-topic.md")
 
-    def test_accepts_a_brief_in_the_intent_folder(self):
-        self.accept("intent/0001-topic.md", artifact("brief"))
-
-    def test_constructed_brief_without_risks(self):
-        self.reject("intent/0001-topic.md", artifact("brief", SECTIONS["brief"][:-1]),
-                    expect=["has no ## Risks", "templates/brief.md"])
-
-    def test_constructed_brief_with_a_section_of_an_intent(self):
-        self.reject("intent/0001-topic.md", artifact("brief", [*SECTIONS["brief"], "Open questions"]),
-                    expect=["## Open questions", "templates/brief.md"])
-
-    def test_constructed_brief_in_another_folder(self):
-        self.reject("spec/0001-topic.md", artifact("brief", SECTIONS["spec"]), expect=['"# Spec: "'])
+    def test_constructed_brief(self):
+        self.reject("changes/specs/0001-topic.md", artifact("spec", title="# Brief: A change"), ['"# Spec: "'])
 
     def test_accepts_content_in_thai(self):
-        self.accept("intent/0001-topic.md",
+        self.accept("changes/intents/0001-topic.md",
                     artifact("intent", title="# Intent: แจ้งเตือนผู้ใช้", content="ผู้ใช้ไม่รู้ว่างานเสร็จแล้ว"))
 
     def test_accepts_none_with_a_reason(self):
-        self.accept("plan/0001-topic.md", artifact("plan", content="None. This change only edits text."))
+        self.accept("changes/plans/0001-topic.md", artifact("plan", content="None. This change only edits text."))
 
     def test_accepts_third_level_headings(self):
-        self.accept("spec/0001-topic.md", artifact("spec", content="### Detail\n\nSome text."))
+        self.accept("changes/specs/0001-topic.md", artifact("spec", content="### Detail\n\nSome text."))
 
     def test_ignores_headings_in_code_blocks_and_comments(self):
-        self.accept("plan/0001-topic.md",
+        self.accept("changes/plans/0001-topic.md",
                     artifact("plan", content="Text.\n\n```\n## Not a heading\n```\n\n<!--\n## Nor this\n-->"))
 
     def test_accepts_a_section_with_only_a_code_block(self):
-        self.accept("plan/0001-topic.md", artifact("plan", content="```\nmake test\n```"))
+        self.accept("changes/plans/0001-topic.md", artifact("plan", content="```\nmake test\n```"))
 
     def test_accepts_comment_markers_inside_a_line(self):
-        self.accept("plan/0001-topic.md", artifact("plan", content="End at `-->`, and start at `<!--`."))
+        self.accept("changes/plans/0001-topic.md", artifact("plan", content="End at `-->`, and start at `<!--`."))
 
     def test_intent_0001_before_the_templates(self):
         text = (FIXTURES / "intent-0001-before-templates.md").read_text(encoding="utf-8")
-        self.reject("intent/0001-wongchon-foundation.md", text, ["no ## Out of scope"])
+        self.reject("changes/intents/0001-wongchon-foundation.md", text, ["no ## Out of scope"])
 
     def test_constructed_spec_without_alternatives(self):
         sections = [s for s in SECTIONS["spec"] if s != "Alternatives considered"]
-        self.reject("spec/0001-topic.md", artifact("spec", sections), ["no ## Alternatives considered"])
+        self.reject("changes/specs/0001-topic.md", artifact("spec", sections), ["no ## Alternatives considered"])
 
     def test_constructed_plan_with_a_design_section(self):
-        self.reject("plan/0001-topic.md", artifact("plan", ["Design", *SECTIONS["plan"]]),
+        self.reject("changes/plans/0001-topic.md", artifact("plan", ["Design", *SECTIONS["plan"]]),
                     ["## Design", "###"])
 
     def test_constructed_sections_out_of_order(self):
-        self.reject("plan/0001-topic.md", artifact("plan", SECTIONS["plan"][::-1]), ["order"])
+        self.reject("changes/plans/0001-topic.md", artifact("plan", SECTIONS["plan"][::-1]), ["order"])
 
     def test_constructed_repeated_section(self):
-        self.reject("plan/0001-topic.md", artifact("plan", [*SECTIONS["plan"], "Proof"]), ["repeated"])
+        self.reject("changes/plans/0001-topic.md", artifact("plan", [*SECTIONS["plan"], "Proof"]), ["repeated"])
 
     def test_constructed_section_with_only_a_comment(self):
         text = artifact("plan").replace("## Risks\n\nSome text.", "## Risks\n\n<!-- What could\nbreak. -->")
-        self.reject("plan/0001-topic.md", text, ["## Risks", "None"])
+        self.reject("changes/plans/0001-topic.md", text, ["## Risks", "None"])
 
     def test_constructed_unfilled_templates(self):
         for kind, sections in SECTIONS.items():
             with self.subTest(kind=kind):
                 text = (ROOT / "conventions" / "templates" / f"{kind}.md").read_text(encoding="utf-8")
-                folder = kind if kind in FOLDERS else "intent"
-                self.reject(f"{folder}/0001-topic.md", text, [f"## {s}" for s in sections])
+                self.reject(f"changes/{kind}s/0001-topic.md", text, [f"## {s}" for s in sections])
 
     def test_constructed_title_of_another_kind(self):
-        self.reject("spec/0001-topic.md", artifact("spec", title="# Plan: A change"), ['"# Spec: '])
+        self.reject("changes/specs/0001-topic.md", artifact("spec", title="# Plan: A change"), ['"# Spec: '])
 
     def test_constructed_empty_file(self):
-        self.reject("plan/0001-topic.md", "", ['"# Plan: ', "no ## Files that change"], problems=2)
+        self.reject("changes/plans/0001-topic.md", "", ['"# Plan: ', "no ## Files that change"], problems=2)
 
     def test_the_template_is_the_only_list_of_headings(self):
         checker = self.tmp / "scripts" / CHECKER.name
         checker.parent.mkdir()
         shutil.copy(CHECKER, checker)
         shutil.copytree(ROOT / "conventions" / "templates", self.tmp / "conventions" / "templates")
-        path = self.add("plan/0001-topic.md")
+        path = self.add("changes/plans/0001-topic.md")
         self.assertEqual(run("artifacts", path, cwd=self.tmp, checker=checker), (0, ""))
 
         template = self.tmp / "conventions" / "templates" / "plan.md"
@@ -367,12 +361,12 @@ class MarkTest(ArtifactTestCase):
     """The marks for work that an artifact puts off."""
 
     def accept_items(self, *items):
-        self.accept("intent/0001-topic.md", artifact("intent", content="\n".join(items)))
+        self.accept("changes/intents/0001-topic.md", artifact("intent", content="\n".join(items)))
 
     def reject_items(self, *items, expect):
         text = artifact("intent").replace("## Out of scope\n\nSome text.", "## Out of scope\n\n" + "\n".join(items))
         with self.subTest(items=items):
-            self.reject("intent/0001-topic.md", text, ["backlog", *expect])
+            self.reject("changes/intents/0001-topic.md", text, ["backlog", *expect])
 
     def test_accepts_marks_with_and_without_a_number(self):
         text = artifact("intent").replace("Some text.", "\n".join([
@@ -381,7 +375,7 @@ class MarkTest(ArtifactTestCase):
             "* `backlog` **Support Python 3** Why it waits.",
             "- `backlog` **ส่งออกรายงาน (#4).** รอไว้ก่อน",
         ]), 1)
-        self.accept("intent/0001-topic.md", text)
+        self.accept("changes/intents/0001-topic.md", text)
 
     def test_ignores_marks_in_code_blocks_and_comments(self):
         self.accept_items("Text.", "", "```", "- `backlog` no name", "```", "", "<!--", "- `backlog` no name", "-->")
@@ -411,7 +405,7 @@ class MarkTest(ArtifactTestCase):
 class BacklogTest(CheckerTestCase):
     """Marked work on a git reference against the entries on GitHub."""
 
-    PATH = "spec/0001-topic.md"
+    PATH = "changes/specs/0001-topic.md"
     NAME = "Export the report"
     LINE = f"- Source: [{PATH}](https://github.com/octo/shelf/blob/main/{PATH}): {NAME}"
 
@@ -425,7 +419,7 @@ class BacklogTest(CheckerTestCase):
                         *args], check=True, cwd=self.tmp)
 
     def commit(self, text):
-        (self.tmp / "spec").mkdir(exist_ok=True)
+        (self.tmp / self.PATH).parent.mkdir(parents=True, exist_ok=True)
         self.write(self.PATH, artifact("spec").replace("Some text.", text, 1))
         self.git("add", ".")
         self.git("commit", "-q", "-m", "change")
@@ -464,13 +458,13 @@ class BacklogTest(CheckerTestCase):
         self.accept()
 
     def test_works_from_any_folder(self):
-        self.assert_passes(*self.arguments(("open", self.LINE)), cwd=self.tmp / "spec")
+        self.assert_passes(*self.arguments(("open", self.LINE)), cwd=self.tmp / "changes" / "specs")
 
     def test_constructed_no_entry(self):
         self.reject(expect=[self.LINE, self.PATH, "#23", "conventions/backlog.md"])
 
     def test_constructed_source_that_does_not_match(self):
-        for old, new in ((self.PATH, "spec/0002-other.md"), (self.NAME, "Export a report"),
+        for old, new in ((self.PATH, "changes/specs/0002-other.md"), (self.NAME, "Export a report"),
                          ("blob/main", "blob/topic"), ("octo/shelf", "octo/other")):
             with self.subTest(new=new):
                 self.reject(("open", self.LINE.replace(old, new)))
@@ -497,32 +491,29 @@ class LevelTest(CheckerTestCase):
     REVIEW = "**Agent review:** 0 findings, 0 dropped."
     NOT_FULL = "**Not full because:** the block on a push to main stays."
     CODE = ["M shelf.py"]
-    # On main: 0001 is complete, 0002 has a brief, and each of the others lacks something.
-    ON_MAIN = {"intent/0001-a.md": "intent", "spec/0001-a.md": "spec", "plan/0001-a.md": "plan",
-               "intent/0002-b.md": "brief", "intent/0003-c.md": "intent",
-               "intent/0004-d.md": "intent", "spec/0004-d.md": "spec",
-               "intent/0005-e.md": "intent", "plan/0005-e.md": "plan",
-               "spec/0006-f.md": "spec", "plan/0006-f.md": "plan",
-               "intent/0007-g.md": "brief", "spec/0007-g.md": "spec", "plan/0007-g.md": "plan"}
-    # Only in the PR.
-    ADDED = {"intent/0010-new.md": "intent", "intent/0011-new.md": "brief", "spec/0003-c.md": "spec",
-             "plan/0004-d.md": "plan", "plan/0003-c.md": "plan", "spec/0002-b.md": "spec",
-             "spec/0012-new.md": "spec"}
+    # On main: 0001 is complete, 0002 has only the spec of a medium change, and each of the others lacks something.
+    # The artifacts 0008 and 0009 are still in other folders.
+    ON_MAIN = ("changes/intents/0001-a.md", "changes/specs/0001-a.md", "changes/plans/0001-a.md",
+               "changes/specs/0002-b.md", "changes/intents/0003-c.md",
+               "changes/intents/0004-d.md", "changes/specs/0004-d.md",
+               "changes/intents/0005-e.md", "changes/plans/0005-e.md",
+               "changes/specs/0006-f.md", "changes/plans/0006-f.md", "changes/plans/0007-g.md",
+               "intent/0008-h.md", "intent/0009-i.md", "spec/0009-i.md", "plan/0009-i.md")
 
     @classmethod
     def setUpClass(cls):
         directory = tempfile.TemporaryDirectory()
         cls.addClassCleanup(directory.cleanup)
         cls.repository = Path(directory.name)
-        for folder in FOLDERS:
-            (cls.repository / folder).mkdir()
-        for path, kind in cls.ON_MAIN.items():
-            (cls.repository / path).write_text(artifact(kind), encoding="utf-8")
+        for path in cls.ON_MAIN:
+            (cls.repository / path).parent.mkdir(parents=True, exist_ok=True)
+            name = Path(path).name
+            intent = "None. A medium change starts with its spec" if "0002" in name else f"[`{name}`](../intents/{name})"
+            text = f"# Title\n\n- Intent: {intent}\n"
+            (cls.repository / path).write_text(text, encoding="utf-8")
         for command in (["init", "-q", "-b", "main"], ["add", "."], ["commit", "-q", "-m", "change"]):
             subprocess.run(["git", "-c", "user.name=T", "-c", "user.email=t@example.com",
                             "-c", "commit.gpgsign=false", *command], check=True, cwd=cls.repository)
-        for path, kind in cls.ADDED.items():
-            (cls.repository / path).write_text(artifact(kind), encoding="utf-8")
 
     @staticmethod
     def body(level="small. The request says it.", why="", proof=REVIEW):
@@ -581,75 +572,156 @@ class LevelTest(CheckerTestCase):
 
     def test_accepts_the_first_artifact_of_a_change(self):
         self.accept(self.body("full, change 0010. A reason.", proof="Read it."),
-                    ["A intent/0010-new.md", "M ROADMAP.md", "A references/new.md"],
+                    ["A changes/intents/0010-new.md", "M ROADMAP.md", "A references/new.md"],
                     title="docs(intent): propose it")
-        self.accept(self.body("medium, change 0011. A reason.", proof="Read it."), ["A intent/0011-new.md"],
-                    title="docs(intent): propose it")
+        self.accept(self.body("medium, change 0011. A reason.", proof="Read it."), ["A changes/specs/0011-new.md"],
+                    title="docs(spec): propose it")
 
     def test_accepts_the_next_artifact_of_a_full_change(self):
-        for scope, path, number in (("spec", "spec/0003-c.md", "0003"), ("plan", "plan/0004-d.md", "0004")):
+        for scope, path, number in (("spec", "changes/specs/0003-c.md", "0003"), ("plan", "changes/plans/0004-d.md", "0004")):
             with self.subTest(scope=scope):
                 self.accept(self.body(f"full, change {number}. A reason.", proof="Read it."), [f"A {path}"],
                             title=f"docs({scope}): propose it")
 
     def test_accepts_a_small_correction_of_an_old_artifact(self):
-        self.accept(self.body(), ["M spec/0001-a.md"], title="docs(spec): correct a link")
+        self.accept(self.body(), ["M changes/specs/0001-a.md"], title="docs(spec): correct a link")
 
     def test_accepts_work_that_updates_its_artifacts(self):
-        self.accept(self.body("full, change 0001. A reason."), ["M shelf.py", "M plan/0001-a.md"])
-        self.accept(self.body("medium, change 0002. A reason."), ["M shelf.py", "M intent/0002-b.md"])
+        self.accept(self.body("full, change 0001. A reason."), ["M shelf.py", "M changes/plans/0001-a.md"])
+        self.accept(self.body("medium, change 0002. A reason."), ["M shelf.py", "M changes/specs/0002-b.md"])
 
     def test_constructed_artifact_of_another_change(self):
-        self.reject(self.body("full, change 0001. A reason."), ["A intent/0010-new.md"],
-                    title="docs(intent): propose it", expect=["intent/0010-new.md", "0001"])
+        self.reject(self.body("full, change 0001. A reason."), ["A changes/intents/0010-new.md"],
+                    title="docs(intent): propose it", expect=["changes/intents/0010-new.md", "0001"])
 
     def test_constructed_artifact_that_does_not_fit_the_level(self):
-        self.reject(self.body("medium, change 0010. A reason."), ["A intent/0010-new.md"],
-                    title="docs(intent): propose it", expect=["intent/0010-new.md", "full"])
-        self.reject(self.body("full, change 0011. A reason."), ["A intent/0011-new.md"],
-                    title="docs(intent): propose it", expect=["intent/0011-new.md", "medium"])
-        self.reject(self.body("medium, change 0002. A reason."), ["A spec/0002-b.md"],
-                    title="docs(spec): propose it", expect=["spec/0002-b.md", "full"])
+        self.reject(self.body("medium, change 0010. A reason."), ["A changes/intents/0010-new.md"],
+                    title="docs(intent): propose it", expect=["changes/intents/0010-new.md", "full"])
+        self.reject(self.body("medium, change 0002. A reason."), ["A changes/plans/0002-b.md"],
+                    title="docs(plan): propose it", expect=["changes/plans/0002-b.md", "full"])
+        self.reject(self.body("medium, change 0003. A reason."), ["A changes/specs/0003-c.md"],
+                    title="docs(spec): propose it", expect=["changes/specs/0003-c.md", "full"])
+
+    def test_accepts_the_intent_of_a_medium_change_that_becomes_full(self):
+        self.accept(self.body("full, change 0002. A reason.", proof="Read it."), ["A changes/intents/0002-b.md"],
+                    title="docs(intent): propose it")
+
+    def test_constructed_medium_spec_as_the_spec_of_a_full_change(self):
+        repository = self.tmp / "repository"
+        spec, title = "changes/specs/0002-b.md", "docs(plan): propose it"
+        shutil.copytree(self.repository, repository)
+        (repository / "changes/intents/0002-b.md").write_text("An intent.\n", encoding="utf-8")
+        body = self.body("full, change 0002. A reason.", proof="Read it.")
+        link = "[`0002`](../intents/0002-b.md)"
+        for text, passes in ((None, False), ("# No line\n", False), ("- Intent: No intent, because.\n", False),
+                             ("- Intent: [`0001`](../intents/0001-a.md)\n", False), (f"<!--\n- Intent: {link}\n-->\n", False),
+                             (f"- Intent: {link}. None of it changed.\n", True)):
+            if text:
+                (repository / spec).write_text(text, encoding="utf-8")
+            for command in (["add", "."], ["commit", "-q", "-m", "change"]):
+                subprocess.run(["git", "-c", "user.name=T", "-c", "user.email=t@example.com",
+                                "-c", "commit.gpgsign=false", *command], check=True, cwd=repository)
+            with self.subTest(text=text):
+                arguments = self.arguments(body, ["A changes/plans/0002-b.md"], title=title)
+                if passes:
+                    self.assert_passes(*arguments, cwd=repository)
+                else:
+                    self.assert_fails(*arguments, expect=["0002", "a spec that links to its intent"], cwd=repository)
+                    self.assert_passes(*self.arguments(body, [f"M {spec}"], title="docs(spec): fit the intent"),
+                                       cwd=repository)
+
+    def test_constructed_artifact_in_an_old_folder(self):
+        self.reject(self.body(), ["M shelf.py", "A spec/0010-new.md"], expect=['"spec/0010-new.md"', "changes/specs/"])
+        self.accept(self.body(), ["A spec/shelf_spec.rb"])
+
+    def test_constructed_artifact_in_a_subfolder(self):
+        # The check of the artifacts reports the folder.
+        self.accept(self.body("full, change 0010. A reason.", proof="Read it."), ["A changes/specs/old/0010-x.md"],
+                    title="docs(intent): propose it")
+        self.assert_fails("artifacts", "changes/specs/old/0010-x.md", expect=["changes/specs/"])
+
+    def test_accepts_artifacts_that_only_move(self):
+        self.accept(self.body("medium, change 0008. A reason."),
+                    ["M shelf.py", "D intent/0008-h.md", "A changes/specs/0008-h.md",
+                     "D intent/0009-i.md", "A changes/intents/0009-i.md"])
+        self.accept(self.body("full, change 0009. A reason."),
+                    ["M shelf.py", *(f"D {kind}/0009-i.md" for kind in KINDS),
+                     *(f"A changes/{kind}s/0009-i.md" for kind in KINDS)])
+        self.accept(self.body(), ["D intent/0008-h.md", "A changes/specs/0008-h.md"])
+
+    def test_constructed_artifact_that_does_not_only_move(self):
+        spec, plan = "changes/specs/0003-c.md", "changes/plans/0003-c.md"
+        # The old path is not on main.
+        self.reject(self.body("medium, change 0012. A reason."), ["D intent/0012-x.md", "A changes/specs/0012-x.md"],
+                    expect=["0012", "no spec"])
+        self.reject(self.body(), ["D intent/0008-h.md", "A changes/specs/0008-other.md"],
+                    expect=["changes/specs/0008-other.md"])
+        # Only the folders for artifacts count, now and before change 0009.
+        self.reject(self.body(), ["D docs/specs/0012-x.md", "A changes/specs/0012-x.md"],
+                    expect=["changes/specs/0012-x.md"])
+        # An approved intent does not become an approved spec, and it does not become two artifacts.
+        self.reject(self.body("full, change 0003. A reason."), ["D changes/intents/0003-c.md", f"A {spec}"],
+                    expect=["0003", "a spec, a plan"])
+        self.reject(self.body(), ["D changes/intents/0003-c.md", f"A {spec}", f"A {plan}"], expect=[f'"{plan}"'])
 
     def test_constructed_artifact_with_work(self):
         for path in ("CLAUDE.md", ".github/CODEOWNERS", ".claude/skills/write-plan/SKILL.md", "shelf.py",
                      "conventions/templates/plan.md", "ROADMAP.md.bak"):
             with self.subTest(path=path):
-                self.reject(self.body("full, change 0010. A reason."), ["A intent/0010-new.md", f"M {path}"],
+                self.reject(self.body("full, change 0010. A reason."), ["A changes/intents/0010-new.md", f"M {path}"],
                             title="docs(intent): propose it", expect=[f'"{path}"'])
 
     def test_constructed_work_that_adds_an_artifact(self):
-        self.reject(self.body(), ["M shelf.py", "A intent/0011-new.md"], expect=["intent/0011-new.md"])
-        self.reject(self.body(), ["A intent/0011-new.md"], title="docs(intent): propose it",
-                    expect=["intent/0011-new.md"])
-        self.reject(self.body("full, change 0001. A reason."), ["M shelf.py", "A intent/0010-new.md"],
-                    expect=["intent/0010-new.md"])
+        self.reject(self.body(), ["M shelf.py", "A changes/specs/0011-new.md"], expect=["changes/specs/0011-new.md"])
+        self.reject(self.body(), ["A changes/specs/0011-new.md"], title="docs(spec): propose it",
+                    expect=["changes/specs/0011-new.md"])
+        self.reject(self.body("full, change 0001. A reason."), ["M shelf.py", "A changes/intents/0010-new.md"],
+                    expect=["changes/intents/0010-new.md"])
 
     def test_accepts_medium_work_after_an_intent(self):
         self.accept(self.body("medium, change 0003. The originator lowered it."))
 
-    def test_constructed_medium_work_without_a_brief(self):
-        for number in ("0006", "0011", "0099"):
+    def test_constructed_medium_work_without_a_spec(self):
+        for number in ("0007", "0011", "0099"):
             with self.subTest(number=number):
-                self.reject(self.body(f"medium, change {number}. A reason."), expect=[number, "brief"])
+                self.reject(self.body(f"medium, change {number}. A reason."), expect=[number, "no spec"])
 
     def test_constructed_full_work_without_an_artifact(self):
         for number, missing in (("0003", "a spec, a plan"), ("0004", "a plan"), ("0005", "a spec"),
-                                ("0006", "an intent"), ("0007", "an intent"), ("0002", "an intent, a spec, a plan")):
+                                ("0006", "an intent"), ("0007", "an intent, a spec"), ("0002", "an intent, a plan, a spec that links to its intent"),
+                                ("0099", "an intent, a spec, a plan")):
             with self.subTest(number=number):
                 self.reject(self.body(f"full, change {number}. A reason."), expect=[number, f"has no {missing} on"])
 
     def test_constructed_artifact_before_its_turn(self):
-        self.reject(self.body("full, change 0003. A reason."), ["A plan/0003-c.md"], title="docs(plan): propose it",
+        self.reject(self.body("full, change 0003. A reason."), ["A changes/plans/0003-c.md"], title="docs(plan): propose it",
                     expect=["0003", "a spec"])
-        self.reject(self.body("full, change 0012. A reason."), ["A spec/0012-new.md"],
+        self.reject(self.body("full, change 0012. A reason."), ["A changes/specs/0012-new.md"],
                     title="docs(spec): propose it", expect=["0012", "an intent"])
-        self.reject(self.body("full, change 0002. A reason."), ["A spec/0002-b.md"],
+        self.reject(self.body("full, change 0002. A reason."), ["A changes/plans/0002-b.md"],
+                    title="docs(plan): propose it", expect=["0002", "an intent"])
+        self.reject(self.body("full, change 0002. A reason."), ["M changes/specs/0002-b.md"],
                     title="docs(spec): propose it", expect=["0002", "an intent"])
 
     def test_constructed_two_artifacts_in_one_pr(self):
-        self.reject(self.body("full, change 0003. A reason."), ["A spec/0003-c.md", "A plan/0003-c.md"],
+        self.reject(self.body("full, change 0003. A reason."), ["A changes/specs/0003-c.md", "A changes/plans/0003-c.md"],
                     title="docs(spec): propose it", expect=["0003", "a spec"])
+
+    def test_constructed_spec_changed_in_the_pr_of_its_intent(self):
+        repository = self.tmp / "repository"
+        shutil.copytree(self.repository, repository)
+        for path in ("changes/specs/0010-x.md", "changes/specs/0011-y.md"):
+            (repository / path).write_text("A spec.\n", encoding="utf-8")
+        for command in (["add", "."], ["commit", "-q", "-m", "change"]):
+            subprocess.run(["git", "-c", "user.name=T", "-c", "user.email=t@example.com",
+                            "-c", "commit.gpgsign=false", *command], check=True, cwd=repository)
+        body, title = self.body("full, change 0010. A reason.", proof="Read it."), "docs(intent): propose it"
+        intent = "A changes/intents/0010-x.md"
+        self.assert_fails(*self.arguments(body, [intent, "M changes/specs/0010-x.md"], title=title),
+                          expect=["0010", "an intent"], cwd=repository)
+        for changes in ([intent], [intent, "M changes/specs/0011-y.md"]):
+            with self.subTest(changes=changes):
+                self.assert_passes(*self.arguments(body, changes, title=title), cwd=repository)
 
     def test_accepts_review_reports(self):
         for proof in ("**Agent review:** 1 finding, 0 dropped.", "**Agent review:** 3 findings, 0 dropped. All fixed.",
