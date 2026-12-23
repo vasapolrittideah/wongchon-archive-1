@@ -53,6 +53,7 @@ that need judgment.
 | Only people with triage access put work in the backlog | GitHub: only they can add a label |
 | A backlog entry closes when the first PR of its change merges | GitHub, from `Closes #N` in the PR body |
 | Squash merge is the only merge method | GitHub setting |
+| The branch of a PR has the newest `main` when it merges | GitHub setting |
 | Nobody pushes to `main` directly | Branch protection. The hook for agents |
 | An agent force-pushes only with `--force-with-lease` | Checker: hook |
 | A human merges every PR | Prose: GitHub cannot tell an agent from the account it uses |
