@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check commits, branches, pull requests, levels, labels, artifacts, skills, and the backlog against the conventions.
+"""Check commits, branches, PRs, levels, labels, artifacts, skills, terms, and the backlog against the conventions.
 
 Exits 0 when every rule holds. Otherwise prints one line per problem to stderr,
 each with a fix, and exits 1. `claude-hook` exits 2 instead, because Claude Code
@@ -22,6 +22,8 @@ PR_HEADINGS = ("## Why", "## What changed", "## Verification")
 ARTIFACT_FOLDERS = ("intent", "spec", "plan")
 REPOSITORY = Path(__file__).resolve().parent.parent
 TEMPLATES = REPOSITORY / "conventions" / "templates"
+GLOSSARY = REPOSITORY / "GLOSSARY.md"
+FORBIDDEN_COLUMN = "Never write"
 
 # conventions/labels.md says what each kind and each area means.
 KIND_OF_TYPE = {"feat": "feature", "fix": "bug"}
@@ -32,7 +34,7 @@ AREA_PATHS = {
     "area: skills": (".claude/skills/", ".claude/agents/", ".claude/evals/", ".claude/.claude-plugin/",
                      "scripts/second_judge.py", "tests/test_second_judge.py"),
     # CONVENTIONS.md held the conventions before change 0002, so only old PRs have it.
-    "area: conventions": ("conventions/", ".github/pull_request_template.md", "CONVENTIONS.md"),
+    "area: conventions": ("conventions/", "GLOSSARY.md", ".github/pull_request_template.md", "CONVENTIONS.md"),
     "area: checker": ("scripts/", "tests/", ".github/workflows/", ".claude/settings.json"),
 }
 
@@ -40,7 +42,7 @@ AREA_PATHS = {
 LEVELS = ("small", "medium", "full")
 ARTIFACT_PR_PATHS = ("intent/", "spec/", "plan/", "ROADMAP.md", "references/")
 GUARDED = (".github/workflows/", ".github/CODEOWNERS", ".claude/settings.json", "scripts/check_conventions.py",
-           ".claude/agents/", ".claude/skills/", "CLAUDE.md", "conventions/README.md", "conventions/levels.md",
+           ".claude/agents/", ".claude/skills/", "CLAUDE.md", "GLOSSARY.md", "conventions/README.md", "conventions/levels.md",
            "conventions/artifacts.md", "conventions/merging.md", "conventions/backlog.md")
 
 SUBJECT = re.compile(rf"(?P<type>{'|'.join(TYPES)})(?:\((?P<scope>[a-z0-9][a-z0-9._/-]*)\))?!?: (?P<text>\S.*)")
@@ -362,8 +364,8 @@ def check_review(body, needed):
     elif REVIEW_NOT_RUN.fullmatch(text):
         if not needed:
             return []
-        return [problem("PR agent review", "the review did not run", "run it as conventions/levels.md says")]
-    return [problem("PR agent review", f'"{text}" is not a report of the review',
+        return [problem("PR agent review", "the agent review did not run", "run it as conventions/levels.md says")]
+    return [problem("PR agent review", f'"{text}" is not a report of the agent review',
                     'write "N findings, M dropped. REASONS", with a reason for each finding that you dropped')]
 
 
@@ -513,6 +515,41 @@ def check_skills(paths):
     return problems
 
 
+def forbidden_phrases(glossary):
+    """Return (phrase, term) pairs from each table of the glossary that has the column for them."""
+    phrases, column = [], None
+    for _, line in prose_lines(glossary):
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")] if line.startswith("|") else []
+        if not cells:
+            column = None
+        elif FORBIDDEN_COLUMN in cells:
+            column = cells.index(FORBIDDEN_COLUMN)
+        elif column is not None and column < len(cells):
+            phrases += [(phrase.strip("`"), cells[0]) for phrase in CODE_SPAN.findall(cells[column])]
+    return phrases
+
+
+def check_terms(paths, glossary):
+    """Check that a text has no phrase that the glossary forbids. Text in code is a quote and does not count."""
+    phrases = forbidden_phrases(glossary)
+    if not phrases:
+        return [problem("glossary", f'GLOSSARY.md has no phrase in a column "{FORBIDDEN_COLUMN}"',
+                        "write the phrases as code in that column")]
+    problems = []
+    for path in map(Path, paths):
+        if path.suffix != ".md":
+            continue
+        text = CODE_SPAN.sub("`", "\n".join(line for _, line in prose_lines(read(path))))
+        for phrase, term in phrases:
+            # A phrase can go over a line break, and its last word can be a plural.
+            words = r"\s+".join(map(re.escape, phrase.split()))
+            for match in re.finditer(rf"\b{words}s?\b", text, re.IGNORECASE):
+                number = text.count("\n", 0, match.start()) + 1
+                problems.append(problem("term", f'line {number} of "{path}" has "{" ".join(match[0].split())}"',
+                                        f'write "{term}", or the word in GLOSSARY.md that has the meaning you need'))
+    return problems
+
+
 HEREDOC = r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n(.*?)(?:^|\n)\s*\2(?=\s|\)|$)"
 SUBSTITUTED_HEREDOC = re.compile(r"\$\(\s*cat\s+" + HEREDOC + r"\s*\)", re.DOTALL)
 PLAIN_HEREDOC = re.compile(HEREDOC, re.DOTALL)
@@ -593,7 +630,7 @@ def check_push(arguments):
     targets = [refspec.lstrip("+").rsplit(":", 1)[-1] for refspec in refspecs]
     targets = [current_branch() if target in ("HEAD", "@") else target for target in targets]
     if MAIN in [target.removeprefix("refs/heads/") for target in targets]:
-        return [problem("git push", f"it pushes to {MAIN}", "push your own branch and open a pull request")]
+        return [problem("git push", f"it pushes to {MAIN}", "push your own branch and open a PR")]
     if force or any(refspec.startswith("+") for refspec in refspecs):
         return [problem("git push", "it forces the push without a lease",
                         "use --force-with-lease, and only on your own PR branch")]
@@ -649,6 +686,7 @@ def main():
     level.add_argument("--ref", required=True, help="the git reference that has the approved artifacts")
     subcommands.add_parser("artifacts").add_argument("paths", nargs="*")
     subcommands.add_parser("skills").add_argument("paths", nargs="*")
+    subcommands.add_parser("terms", help="find phrases that the glossary forbids").add_argument("paths", nargs="*")
     backlog = subcommands.add_parser("backlog", help="compare work that is put off with the entries on GitHub")
     backlog.add_argument("--entries", required=True, help="one entry per line, as a JSON object")
     backlog.add_argument("--ref", required=True, help="the git reference to read the artifacts from")
@@ -678,6 +716,8 @@ def main():
         problems = check_artifacts(options.paths)
     elif options.subcommand == "skills":
         problems = check_skills(options.paths)
+    elif options.subcommand == "terms":
+        problems = check_terms(options.paths, read(GLOSSARY))
     elif options.subcommand == "backlog":
         problems = check_backlog(read(options.entries), options.ref, options.repository)
     elif options.subcommand == "git-command":

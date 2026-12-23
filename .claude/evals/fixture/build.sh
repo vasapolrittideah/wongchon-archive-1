@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the workspace of an eval case in the current folder, which must be empty:
-# the example project, with the conventions and the checker of this repository.
+# the example project, with the conventions, the glossary, and the checker of this repository.
 # Each argument names a folder next to this script that is added to the project, such as
 # "overdue-intent" for an approved intent.
 set -euo pipefail
@@ -18,7 +18,7 @@ for part in project "$@"; do
 done
 # Not named CLAUDE.md in this repository, where Claude Code could load it by mistake.
 cp "$fixture/project-instructions.md" CLAUDE.md
-cp -R "$root/conventions" .
+cp -R "$root/conventions" "$root/GLOSSARY.md" .
 mkdir scripts
 cp "$root/scripts/check_conventions.py" scripts/
 

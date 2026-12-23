@@ -58,14 +58,14 @@ the term, its meaning, and the phrases that are never right. A page that explain
 such as `levels.md`, keeps its rules, and the row links to it. A second table explains the words
 that only merged artifacts use: gate, risk tier, product owner, and the old names below.
 
-**The terms that change.** The originator decided the rows originator, person, and plan stage:
+**The terms that change.** The originator decided the rows originator, person, and define and verify:
 
 | Term | Meaning | Instead of |
 |---|---|---|
 | originator | Who asks for a change, decides what it must do, and approves it. Someone who only sends a PR is not the originator | "the person", "the owner", and "reviewer", where they mean this |
 | person | Anyone who is not an agent. "A human merges every PR" becomes "a person" | "human" |
 | code owner | Who approves changes to the files in GitHub's `CODEOWNERS` | "the owner" of the conventions |
-| plan stage | The stage that produces the intent. Every stage has the word "stage" | "plan" alone |
+| define, verify | The first and the fourth stage. The stages are now define, design, build, verify, and deploy. The word "stage" is only needed where the name could mean something else | "plan stage", "test stage" |
 | plan | Only the artifact. The private plan for a medium change becomes "the steps" | |
 | round | One PR that the originator reviews and merges | |
 | eval batch | The paid eval runs for one change to a skill or an agent | "round" |
@@ -78,11 +78,16 @@ The glossary also declares the terms that keep their meaning: adopter, maintaine
 level, stage, phase, artifact, intent, brief, spec, guarded file, backlog, entry, mark, area, eval
 case, and run. Each meaning comes from the page that explains the term today.
 
+**The stages keep their order and their content.** Two names change, so they differ from the
+Anthropic articles and from the [foundation intent](./0001-wongchon-foundation.md). The glossary
+maps the old names to the new ones.
+
 **The check.** A new command of the checker reads the phrases that are never right from the
-glossary: "human", "the owner", "pull request", and "the review by an agent". It searches the
-Markdown texts in use, with their comments and descriptions, also across a line break and in the
-plural. It skips code, so a text can still quote a phrase. CI runs it on every PR. A word that
-is sometimes right, such as "round" or "the person", stays a matter of judgment.
+glossary: "human", "the owner", "pull request", "review by an agent", "plan stage", and "test
+stage". It searches the Markdown texts in use, with their comments and descriptions, also across
+a line break and in the plural. It skips code, so a text can still quote a phrase. CI runs it on
+every PR. A word that is sometimes right, such as "round" or "the person", stays a matter of
+judgment.
 
 **The approvals stay.** "Ask the owner" about paid evals becomes "ask the originator", and the
 code owner still approves the conventions. `GLOSSARY.md` gets a code owner too, joins the guarded
@@ -95,7 +100,8 @@ conventions. Otherwise the new links would lead nowhere.
 
 | Alternative | Why it lost |
 |---|---|
-| New names for the stages | The [foundation intent](./0001-wongchon-foundation.md) takes them from the Anthropic articles. The originator kept them |
+| The old names of the stages, always with the word "stage" | The originator first chose this, and changed it in the review of the work. The names still clashed with the artifact `plan` and the commit type `test`, so a scope such as `test(test)` was possible |
+| A new name for the build stage too | It clashes with the commit type `build`, but this repository has never used that type |
 | "Owner" for the originator | It clashes with GitHub's code owners |
 | Only prose, without a check | The conventions prefer a check, and the old words would come back |
 

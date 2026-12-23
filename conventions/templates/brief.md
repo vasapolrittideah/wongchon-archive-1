@@ -22,7 +22,7 @@ that is put off, as conventions/backlog.md says. -->
 ## Design
 
 <!-- How the result is built, what users see, and what happens when something goes
-wrong. Mark the originator's decisions. For each important choice, name the
+wrong. Say which decisions are the originator's. For each important choice, name the
 alternative and why it lost. -->
 
 ## Risks

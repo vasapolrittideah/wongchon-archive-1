@@ -9,11 +9,12 @@ Read the file for your task before you start it:
 | Before you | Read |
 |---|---|
 | Change anything in this repository | `conventions/levels.md`, to choose the level |
+| Write or change any text in this repository | `GLOSSARY.md`, for the words |
 | Write a commit message | `conventions/commits.md` |
 | Create a branch | `conventions/branches.md` |
-| Open or edit a pull request | `conventions/pull-requests.md` |
+| Open or edit a PR | `conventions/pull-requests.md` |
 | Add or change an intent, brief, spec, or plan | `conventions/artifacts.md` |
 | Put work off, or change the backlog | `conventions/backlog.md` |
 | Prepare a PR for review or merge | `conventions/merging.md` |
 
-A human merges every PR. Never merge one, and never push to `main`.
+A person merges every PR. Never merge one, and never push to `main`.

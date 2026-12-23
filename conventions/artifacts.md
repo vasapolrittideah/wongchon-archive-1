@@ -6,10 +6,10 @@ folder at the repository root:
 
 | Stage | Folder | Says | Template |
 |---|---|---|---|
-| Plan | `intent/` | The problem, the outcome, and the constraints | [`intent.md`](./templates/intent.md) |
+| Define | `intent/` | The problem, the outcome, and the constraints | [`intent.md`](./templates/intent.md) |
 | Design | `spec/` | The design and its trade-offs | [`spec.md`](./templates/spec.md) |
 | Build | `plan/` | The files, the order of work, and the proof | [`plan.md`](./templates/plan.md) |
-| Plan and design of a medium change | `intent/` | [The problem and the design](./levels.md#the-brief), on about one page | [`brief.md`](./templates/brief.md) |
+| Define and design, for a medium change | `intent/` | [The problem and the design](./levels.md#the-brief), on about one page | [`brief.md`](./templates/brief.md) |
 
 Merging an artifact to `main` approves it. The next stage starts after that. An
 artifact has no status line: on `main` it is approved, and in an open PR it is
@@ -45,8 +45,9 @@ git ls-files -z intent spec plan | xargs -0 python3 scripts/check_conventions.py
 - Copy the template, and replace each comment with your text. The headings and the
   mark `backlog` stay in English, and the text can be in any language.
 - Follow these rules when you write the text:
-  - Use one word for one meaning in the whole artifact. For example, do not call the
-    same thing a "check" in one section and a "validation" in the next.
+  - Use the words of the [glossary](../GLOSSARY.md), and one word for one meaning in the
+    whole artifact. For example, do not call the same thing a "check" in one section and a
+    "validation" in the next.
   - Use the active voice: "CI checks the branch", not "the branch is checked".
   - Put the condition before the instruction: "If the check fails, fix the cause."
   - Put one idea in each sentence.

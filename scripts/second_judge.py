@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Lets a second model grade the texts that the judge of `claude plugin eval` graded.
 
-Reads the aggregate-result.json of an eval round and lists the grades on which the two
+Reads the aggregate-result.json of an eval batch and lists the grades on which the two
 models differ. The list does not say who gave which grade, so that a person can decide
 without knowing it. The output file does say it, together with the reasons.
 
@@ -62,7 +62,7 @@ def ask(model, item):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("result", type=Path, help="the aggregate-result.json of a round")
+    parser.add_argument("result", type=Path, help="the aggregate-result.json of an eval batch")
     parser.add_argument("--model", required=True, help="a stronger model than the judge")
     parser.add_argument("--case", default="*", help="grade only the cases that match")
     parser.add_argument("--max-cost-usd", type=float, default=3,

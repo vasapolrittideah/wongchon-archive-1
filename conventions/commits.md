@@ -24,8 +24,8 @@ Trailers
 
 - Write `subject` in the imperative mood: "add the checker", not "added the
   checker".
-- `scope` is the area changed, such as `references` or `roadmap`. Leave it out
-  only when the change has no single area.
+- `scope` is the part of the repository that changes, such as `references` or
+  `roadmap`. Leave it out only when the change has no single part.
 - The body says why the change is needed. The diff already shows what changed.
 - An agent ends the body with its trailers, such as `Co-Authored-By:` and
   `Claude-Session:`. After a squash merge, git no longer reads `Claude-Session:`

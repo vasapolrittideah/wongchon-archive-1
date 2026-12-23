@@ -78,6 +78,12 @@ jobs:
         if: ${{ !cancelled() }}
         run: git ls-files -z intent spec plan | xargs -0 python3 scripts/check_conventions.py artifacts
 
+      - name: Terms
+        if: ${{ !cancelled() }}
+        run: |
+          git ls-files -z CLAUDE.md GLOSSARY.md ROADMAP.md .github conventions .claude/skills .claude/agents \
+            | xargs -0 python3 scripts/check_conventions.py terms
+
       # Compares with main as it is now. The base commit of the event can be older.
       - name: Backlog
         if: ${{ !cancelled() }}
