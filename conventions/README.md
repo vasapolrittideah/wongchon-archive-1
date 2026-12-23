@@ -94,43 +94,84 @@ every artifact. When you change a template, update every artifact in the same PR
 ## Change a skill
 
 The checks above do not show whether a skill works. The evals do. They call a model and
-cost money, so CI does not run them. When you change a file in `.claude/skills/` or
-`.claude/agents/`, ask the originator, then run an eval batch and report it in the PR.
+cost money, so CI does not run them, and an eval batch has only the runs that the change needs.
 
-An eval batch has two commands. This one shows that each skill starts when it should, and stays
-silent when it should not:
+### Choose the runs
+
+When you change a file in `.claude/skills/` or `.claude/agents/`, or something in the table, ask
+what the change can do to the work of an agent. Take every row that fits:
+
+| The change | The eval cases to run |
+|---|---|
+| Only a path, a link, or words with the same meaning | None. The tests and a review check it |
+| What a skill or an agent does, also when a rule moves to another page | The cases that test this behavior |
+| When a skill starts, such as its description | The `trigger` cases that could now start another skill or none, and the `silent-*` cases that could now start one |
+| A new case, or another prompt or rubric | That case |
+| Another judge model | The cases that a model grades |
+| Another model for the work, or a large change to a page that every skill follows | All cases |
+
+Before you run anything, tell the originator which cases you chose, what you will learn from
+them, and the cost that you expect from earlier batches. Ask for a maximum amount that covers
+the evals, reruns, and the second judge. Then wait for a yes. The yes is for these cases and
+this amount: another case, or more money, needs a new one.
+
+In the PR, name the cases that you ran, or say why you ran none. Say also when no case tests
+what you changed.
+
+### Run them
+
+Each case runs three times. This command runs the cases whose name fits `NAME`, which can be a
+pattern such as `draft-*`. For other cases, use it again with another name and another `BATCH`
+folder:
 
 ```bash
-claude plugin eval .claude --tag trigger --ablation none --runs 3 --max-cost-usd 5 --judge-model JUDGE --scaffold --keep-temp --no-publish --allow-tools Bash Write Edit
+claude plugin eval .claude --case NAME --ablation none --runs 3 --max-cost-usd AMOUNT --judge-model JUDGE --output-dir BATCH --scaffold --keep-temp --no-publish --allow-tools Bash Write Edit
 ```
 
-This one compares the work with and without the skill:
+- **All cases:** use `--tag trigger`, and then `--tag quality`, in place of `--case NAME`.
+- **A new case with the tag `quality`:** use `--ablation with-without` in its first batch. It
+  also runs the case without the skill, and shows whether the skill helps. Later batches do not
+  need this.
+- **Another rubric or judge model:** let a second, stronger model grade the texts of the cases
+  that you ran for it. Use the script once for each `BATCH` folder. It lists the grades on which
+  the two models differ. A person decides those, from the rubric and the text, without being
+  told who gave which grade:
 
-```bash
-claude plugin eval .claude --tag quality --ablation with-without --runs 3 --max-cost-usd 13 --judge-model JUDGE --output-dir BATCH --scaffold --keep-temp --no-publish --allow-tools Bash Write Edit
-```
+  ```bash
+  python3 scripts/second_judge.py BATCH/aggregate-result.json --model STRONGER --case NAME --max-cost-usd AMOUNT --output BATCH/second.json
+  ```
 
-When a rubric or the judge model changes, let a second, stronger model grade the drafts of
-the cases that changed:
-
-```bash
-python3 scripts/second_judge.py BATCH/aggregate-result.json --model STRONGER --case "draft-*" --max-cost-usd 2 --output BATCH/second.json
-```
-
-It lists the grades on which the two models differ. A person decides those, from the rubric
-and the text, without being told who gave which grade.
-
-- **Cost:** an eval batch has a ceiling of 20 US dollars, split over the three commands.
+- **Cost:** `AMOUNT` is what is left of the approved amount. The tool checks it only before a
+  run starts, so leave room for the runs that are not finished, and for the second judge. An
+  eval batch has a ceiling of 20 US dollars. When you need more, as for all cases, say in your
+  question that the amount is above the ceiling.
 - **Models:** `JUDGE` and `STRONGER` are model names. Do not use the default judge. In the
   first trial it failed answers that met every point of a rubric.
-- **Set-up:** on Linux, install `bubblewrap` and `socat` first. Add `--case NAME` to run
-  one case, and `-j 4` to run four at a time.
+- **Set-up:** on Linux, install `bubblewrap` and `socat` first. Add `-j 4` to run four at a time.
+
+### Read the result
+
+A model does not answer in the same way each time, and the judge can be wrong too. So one failed
+run says little: a case that goes well in 90% of its runs still fails at least one of three in
+about a quarter of all batches.
+
+| Failed runs of a case | What you do |
+|---|---|
+| One of three | Look for the cause: the skill, the agent, the case, or the judge. If you find one, fix it and run only that case again. If not, report the failed run. It does not show that the skill got worse |
+| Two or three of three | Something is wrong. Find the cause before you go on |
+
+- **Compare each case with the last batch that ran it.** When the prompt, the rubric, the judge,
+  or the model for the work is another one, the scores cannot be compared. Say so.
+- **Never run a case again only to get a pass.** Run it again after a fix.
+- **The goal of a change** can ask that no case fails two of its three runs. Do not ask that every
+  case passes all of them, or as many as in an earlier batch.
 - **Read the runs.** `--keep-temp` keeps the folder of each run and prints its path. The
   transcript is `out/trace.jsonl`. A person reads every failed run. In the first eval batch of
   a new case, an agent reads every passed run with the skill, and compares what the agent did
   in it with the conventions. A grader can pass a run that breaks a rule.
-- **Report in the PR:** the model, the scores with and without the skill, the number of runs,
-  the cost, who read the runs, what the agent found in the passed runs, how often the two
-  models differed, and which grades the person chose there.
+- **Report in the PR:** the model, the scores, the scores of each case in its last batch, the number
+  of runs, the cost, who read the runs, and the cause of each failed run. When there are any, add
+  the scores without the skill, what the agent found in the passed runs, how often the two models
+  differed, and which grades the person chose there.
 - **Do not change a rubric only to make a run pass.** Change it when a person disagrees with
   the grade, and say so in the PR.
