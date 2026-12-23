@@ -11,6 +11,12 @@ with the decisions, before anyone plans the files.
 Follow [the shared steps](../shared/steps.md) from start to end. Read that file now.
 This page adds only what is special to a spec.
 
+## Stop when the change has a brief
+
+A brief is in `intent/` too, but its first line starts with `# Brief:`. It already holds the
+design, and the next round is the finished work. Say so and stop, unless the originator raises
+the level. Then follow `conventions/levels.md`: the brief becomes an intent first.
+
 ## What to read
 
 - `conventions/templates/spec.md` for the sections.

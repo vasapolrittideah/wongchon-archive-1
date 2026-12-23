@@ -35,6 +35,7 @@ is merged.
 | `CLAUDE.md` | A first row in the table: before you change anything in this repository, read `conventions/levels.md`. |
 | `conventions/levels.md` | The sentence about waiting for PR B goes away. |
 | `.claude/skills/write-intent/SKILL.md` | The description covers a request for a change whose level is medium or full, also when nobody asks for an intent. It still excludes questions, small changes, and edits of an approved artifact. The skill first names the level. For a medium change it writes a brief, and asks about the design as a spec does. For a small one it stops and follows the levels page. |
+| `.claude/skills/write-intent/brief.md` | What is special to a brief, in its own file. With it in `SKILL.md`, agents also decided parts of the design in an intent. |
 | `.claude/skills/write-spec/SKILL.md` | Stops when the change has a brief, unless the originator raises the level. |
 | `.claude/skills/shared/steps.md` | A request for a change is also the permission for the first round. The rule about waiting for a merge names the level. |
 | `.claude/agents/fresh-reader.md` | The kind "Brief", with the task to list what you would have to guess before you could build this. |

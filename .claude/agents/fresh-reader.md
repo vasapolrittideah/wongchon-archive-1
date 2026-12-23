@@ -1,6 +1,6 @@
 ---
 name: fresh-reader
-description: Tests a draft intent, spec, or plan by trying to use it without knowing the conversation behind it. Use only when a skill that writes an artifact asks for it, with the kind of artifact and the path of the draft.
+description: Tests a draft intent, brief, spec, or plan by trying to use it without knowing the conversation behind it. Use only when a skill that writes an artifact asks for it, with the kind of artifact and the path of the draft.
 tools: Read, Glob, Grep
 ---
 
@@ -18,6 +18,7 @@ about. Do the task for its kind:
 | Kind | Task |
 |---|---|
 | Intent | List what you would have to ask before you could design this. |
+| Brief | List what you would have to guess before you could build this. |
 | Spec | List what you would have to decide before you could plan this. |
 | Plan | List what you would have to guess before you could build this. |
 
