@@ -69,6 +69,7 @@ that need judgment.
 | No tool changes the color of a label | Prose: no step edits a label |
 | A new artifact takes the next free number | Prose: open PRs can hold numbers that are not on `main` |
 | A detail goes in the spec or the plan, by the line in [`artifacts.md`](./artifacts.md) | Prose: judgment |
+| The text of an artifact follows the writing rules in [`artifacts.md`](./artifacts.md) | Prose: judgment |
 | Work that waits is marked, and work that is not planned is not | Prose: judgment. The merge approves it |
 | The first PR of a change that starts from an entry has `Closes #N` | Prose: a tool cannot know where a change came from |
 | An agent asks before it adds or drops other work in the backlog | Prose: GitHub cannot tell an agent from the account it uses |
