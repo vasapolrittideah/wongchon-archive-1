@@ -67,7 +67,7 @@ it:
 | Open a PR | Set its kind and areas at once |
 | Change the title or the files of a PR | Correct what the checker reports, and nothing else |
 | Change what an artifact in an open PR is about | Set the areas that fit the new text |
-| Open an issue | Set its areas at once |
+| Open an issue | Set its areas at once. Its title follows the [rule for a title](./backlog.md#what-an-entry-contains) |
 | Change the text of an issue, such as when an entry gets another source | Set the areas that fit the new text |
 | Update the [backlog](./backlog.md) | Read every issue without an area, open or closed and whoever opened it, and set the areas that fit. Correct the labels of every open PR that fails the check |
 

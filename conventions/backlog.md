@@ -18,9 +18,12 @@ In an intent, a brief, a spec, or a plan, write a list item with the word `backl
 name of the work in bold, on one line:
 
 ```markdown
-- `backlog` **Send reminders by text message.** Why it waits.
-- `backlog` **Export the report (#23).** Why it waits.
+- `backlog` **Send appointment reminders by text message.** Why it waits.
+- `backlog` **Export the monthly report as a spreadsheet (#23).** Why it waits.
 ```
+
+The name usually becomes the title of the entry, so it follows the
+[rule for a title](#what-an-entry-contains).
 
 The mark can stand in any section. The merge approves it. An item without the mark adds
 nothing to the backlog, also under "Out of scope" or "Non-goals". In artifacts from before
@@ -85,7 +88,9 @@ An author who cannot add labels asks a maintainer to update the backlog.
 
 ## What an entry contains
 
-- **Title:** the name of the work.
+- **Title:** the name of the work. A reader who sees only the title must understand what
+  changes, and where or what for. For example, write "Add a glossary of the terms that the
+  whole project uses", not "Add a glossary".
 - **Body:** one or two sentences that say what the work is, without a design, and then the
   source lines. Say only what the artifacts say. An entry is public.
 - **Labels:** `backlog`, and the [areas](./labels.md#area) that fit.
@@ -93,7 +98,7 @@ An author who cannot add labels asks a maintainer to update the backlog.
 A source line has this form. The link is to the file on `main`:
 
 ```markdown
-- Source: [intent/0006-example.md](https://github.com/OWNER/NAME/blob/main/intent/0006-example.md): Export the report
+- Source: [intent/0006-example.md](https://github.com/OWNER/NAME/blob/main/intent/0006-example.md): Export the monthly report as a spreadsheet
 ```
 
 Work that comes from no artifact has the line `- Source: requested by the originator`.
