@@ -1,12 +1,12 @@
 ---
 name: write-spec
-description: Turns an approved intent into a spec, tests the draft, and opens its pull request. Use when a person asks for a spec or a design directly, such as "start the spec for 0004" or "write the spec for the merged intent", in any language. Not for explaining an existing spec, for building the change, or for editing a spec that is already approved.
+description: Turns an approved intent into a spec, tests the draft, and opens its PR. Use when a person asks for a spec or a design directly, such as "start the spec for 0004" or "write the spec for the merged intent", in any language. Not for explaining an existing spec, for building the change, or for editing a spec that is already approved.
 ---
 
 # Write a spec
 
 A spec says how the change works and why it works that way. Someone reads it to agree
-with the decisions, before anyone plans the files.
+with the decisions, before anyone writes the plan.
 
 Follow [the shared steps](../shared/steps.md) from start to end. Read that file now.
 This page adds only what is special to a spec.
@@ -31,12 +31,12 @@ the level. Then follow `conventions/levels.md`: the brief becomes an intent firs
 
 Answer every open question of the intent. For most of them you look something up or
 make a design choice. Go through them first, because they show which decisions are
-left for the person.
+left for the originator.
 
 If the answer to one shows that the intent is wrong, or that the change is really
 several changes, stop. Propose a change to the intent, and do not design around it.
 
-## What the person usually decides
+## What the originator usually decides
 
 - **What users will notice:** a new step, a changed command, or something they lose.
 - **Cost:** money each month, or time that someone has to spend.

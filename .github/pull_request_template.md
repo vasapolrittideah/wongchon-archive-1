@@ -14,7 +14,7 @@
 
 ## What changed
 
-<!-- The changes a reviewer should know about. -->
+<!-- The changes that the originator should know about. -->
 
 ## Verification
 

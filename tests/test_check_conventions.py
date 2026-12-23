@@ -684,7 +684,7 @@ class LevelTest(CheckerTestCase):
                      "scripts/check_conventions.py", ".claude/agents/fresh-reader.md",
                      ".claude/skills/write-plan/SKILL.md", "CLAUDE.md", "conventions/README.md",
                      "conventions/levels.md", "conventions/artifacts.md", "conventions/merging.md",
-                     "conventions/backlog.md"):
+                     "conventions/backlog.md", "GLOSSARY.md"):
             # A guarded file that moves must not drop out of the list without a sign.
             self.assertTrue((ROOT / path).exists(), path)
             for change in ("M", "D"):
@@ -756,7 +756,7 @@ class LabelTest(CheckerTestCase):
                            ("tests/test_second_judge.py", "skills"), (".claude/settings.json", "checker"),
                            ("tests/fixtures/pr4-artifact-path.txt", "checker"),
                            (".github/pull_request_template.md", "conventions"), ("CLAUDE.md", None),
-                           (".github/CODEOWNERS", None), ("references/README.md", None),
+                           ("GLOSSARY.md", "conventions"), (".github/CODEOWNERS", None), ("references/README.md", None),
                            ("docs/conventions/x.md", None)):
             with self.subTest(file=file):
                 self.assert_labels("chore: change it", [file],
@@ -869,6 +869,69 @@ class SkillTest(CheckerTestCase):
                     ['"missing.md"', '"conventions/idea.md"'], problems=2)
 
 
+class TermTest(CheckerTestCase):
+    def accept(self, text):
+        self.assert_passes("terms", self.write("page.md", text))
+
+    def reject(self, text, *expect, problems=1):
+        self.assert_fails("terms", self.write("page.md", text), expect=["page.md", *expect], problems=problems)
+
+    def test_every_text_in_use_passes(self):
+        paths = subprocess.run(["git", "ls-files", "CLAUDE.md", "GLOSSARY.md", "ROADMAP.md", ".github", "conventions",
+                                ".claude/skills", ".claude/agents"],
+                               capture_output=True, text=True, check=True, cwd=ROOT).stdout.split()
+        for path in ("CLAUDE.md", "conventions/levels.md", ".claude/skills/shared/steps.md",
+                     ".github/pull_request_template.md"):
+            self.assertIn(path, paths)
+        self.assert_passes("terms", *paths)
+
+    def test_the_rules_before_the_glossary(self):
+        self.reject("A human merges every PR. Never merge one, and never push to `main`.\n", '"human"', '"person"')
+        self.reject("`.claude/agents/`, ask the owner, then run a round and report it in the PR.\n",
+                    '"the owner"', '"originator"')
+        self.reject("and the PR needs the review by an agent, run that review again.\n",
+                    '"review by an agent"', '"agent review"')
+        self.reject("Asking for the artifact is the request to draft, check, push, and open the pull\n"
+                    "request. A request for a change is the same.\n", "line 1", '"pull request"', '"PR"')
+
+    def test_constructed_other_forms(self):
+        self.reject("# Pull requests\n", '"Pull requests"')
+        self.reject("The plan stage comes first.\n", '"plan stage"', '"define"')
+        self.reject("The test stage comes later.\n", '"test stage"', '"verify"')
+        self.reject("One line.\n\n<!-- For the\nHUMANS. -->\n", "line 4", '"HUMANS"')
+        self.reject("---\ndescription: Opens a pull request.\n---\n", "line 2")
+        self.reject("```\ncode\n```\n\nA human and a human.\n", "line 5", problems=2)
+
+    def test_accepts_quotes_in_code(self):
+        self.accept("Do not write `human` or `pull request`.\n\n```\nthe owner\n```\n")
+
+    def test_accepts_other_words(self):
+        self.accept("The code owners read conventions/pull-requests.md. The person who owns the branch is humane.\n"
+                    "In a round, ask the\n`owner`.\n")
+
+    def test_ignores_files_that_are_not_markdown(self):
+        self.assert_passes("terms", self.write("run.sh", "# A human reads this.\n"))
+
+    def test_accepts_no_paths(self):
+        self.assert_passes("terms")
+
+    def test_the_glossary_is_the_only_list_of_phrases(self):
+        (self.tmp / "scripts").mkdir()
+        checker = shutil.copy(CHECKER, self.tmp / "scripts")
+        page = self.write("page.md", "A human reads the ticket.\n")
+        table = "| Term | Meaning | Never write |\n|---|---|---|\n| entry | An issue | {} |\n"
+        old_words = "\n| Old word | Read it as |\n|---|---|\n| `human` | Person |\n"
+        self.write("GLOSSARY.md", table.format("`ticket`, `card`") + old_words)
+        code, errors = run("terms", page, checker=checker)
+        self.assertEqual(code, 1, errors)
+        self.assertIn('"ticket"', errors)
+        self.assertNotIn("human", errors)
+        self.write("GLOSSARY.md", table.format("") + old_words)
+        code, errors = run("terms", page, checker=checker)
+        self.assertEqual(code, 1, errors)
+        self.assertIn('no phrase in a column "Never write"', errors)
+
+
 class GitCommandTest(CheckerTestCase):
     def setUp(self):
         super().setUp()
@@ -927,7 +990,7 @@ class GitCommandTest(CheckerTestCase):
                         "git push origin docs/topic:refs/heads/main",
                         "git push --force-with-lease origin main",
                         "git push origin --delete main", "git push -o ci.skip origin main"):
-            self.block(command, "main", "pull request")
+            self.block(command, "main", "open a PR")
 
     def test_constructed_implicit_push_from_main(self):
         subprocess.run(["git", "checkout", "-q", "-b", "main"], cwd=self.tmp, check=True)

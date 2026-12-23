@@ -34,7 +34,7 @@ The first row that fits the title of the PR decides:
 | Area | What belongs to it |
 |---|---|
 | `area: skills` | The skills, the agents, their evals with the plugin manifest, and the script that checks the eval judge, with its tests |
-| `area: conventions` | The conventions, their templates, and the template for PRs |
+| `area: conventions` | The conventions, their templates, the glossary, and the template for PRs |
 | `area: checker` | What enforces the conventions: the checker, its tests, the CI workflow, and the hook |
 
 Everything else has no area, such as the artifacts, the roadmap, the references,
@@ -72,7 +72,7 @@ it:
 | Update the [backlog](./backlog.md) | Read every issue without an area, open or closed and whoever opened it, and set the areas that fit. Correct the labels of every open PR that fails the check |
 
 **When a person has changed an area** on an issue, or the area of an artifact's subject, keep
-the person's choice. Judge again only when you change what the text is about.
+that choice. Judge again only when you change what the text is about.
 
 Never create, edit, or delete a label. The originator decides which labels exist and what
 color they have.

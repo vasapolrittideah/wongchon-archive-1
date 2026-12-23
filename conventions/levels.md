@@ -1,7 +1,7 @@
 # Levels
 
-The level of a change says how many times the originator reviews it. Each review is a round:
-one PR that a person reads and merges. The originator is the person who asks for the change.
+The level of a change says how many times the originator reviews it. Each review is a round: one
+PR that the originator reviews and merges. The originator is the person who asks for the change.
 Choose the level before you change anything in the repository.
 
 | Level | Round 1 | Round 2 | Round 3 | Later rounds |
@@ -17,7 +17,8 @@ A question, or work that changes nothing in the repository, has no level.
 - Every PR has its [level and the reason](#what-a-pr-says).
 - No round is missing: the earlier artifacts of the change are on `main`.
 - A PR for an artifact changes nothing besides artifacts, the roadmap, and the references.
-- A small PR, and a PR with the work of a medium change, reports the [review](#the-review).
+- A small PR, and a PR with the work of a medium change, reports the
+  [agent review](#the-agent-review).
 - A small or medium PR that changes a [guarded file](#guarded-files) says why it is not full.
 
 A tool cannot see that a level is too low.
@@ -85,7 +86,7 @@ These are the levels that past changes would have had at their start:
 2. Say the level and the reason in the conversation. Then continue without waiting. The
    originator can change the level at any time.
 3. Do the first round of the level:
-   - **Small:** make the change, start the [review](#the-review), and open the PR.
+   - **Small:** make the change, start the [agent review](#the-agent-review), and open the PR.
    - **Medium:** write the [brief](#the-brief) and open its PR, with the skill `write-intent`.
    - **Full:** write the intent and open its PR, with the same skill.
 
@@ -93,8 +94,8 @@ These are the levels that past changes would have had at their start:
 originator can ask for all rounds.
 
 A request for a change is the permission to push and to open the PR of the first round, unless
-the person says something like "don't commit" or "only show me". After each merge, wait until
-the originator says to go on.
+the originator says something like "don't commit" or "only show me". After each merge, wait
+until the originator says to go on.
 
 ## The brief
 
@@ -106,15 +107,15 @@ follows the [template](./templates/brief.md) and the rules for [artifacts](./art
   originator's decisions. Leave no question open.
 - **Keep it to about one page,** or 80 lines. A brief that needs much more is a sign that the
   change is full. Do not cut the reasons to make it fit.
-- **Plan the work yourself.** Nobody reviews that plan. The finished PR shows a proof for each
-  item of the "Done when" list.
+- **Decide the steps of the work yourself.** Nobody reviews them. The finished PR shows a proof
+  for each item of the "Done when" list.
 - **When the work departs from the brief,** update the brief in the PR with the work, and say
   what changed. Ask first when this touches the outcome or a decision of the originator.
 
-## The review
+## The agent review
 
-An agent reviews every small change, and the work of every medium change, before the PR opens.
-It takes the place of the rounds that these changes do not have.
+The agent `change-reviewer` reviews every small change, and the work of every medium change,
+before the PR opens. It takes the place of the rounds that these changes do not have.
 
 1. Write the text of the PR, with the level and the proof.
 2. Make a temporary folder outside the repository with three files:
@@ -132,8 +133,8 @@ It takes the place of the rounds that these changes do not have.
 5. Review once more when a fix changes what the PR does, also when the originator asked for it.
 6. Report it in the PR.
 
-When you cannot start another agent, or the diff was empty, the review did not run. Say so in
-the PR. Its check fails until a later session has run the review.
+When you cannot start another agent, or the diff was empty, the agent review did not run. Say so
+in the PR. Its check fails until a later session has run the agent review.
 
 ## What a PR says
 
@@ -170,6 +171,7 @@ checker in the same PR.
 - The checker, because it stops a push to `main`
 - The agents, because each one names its tools, and the skills, because they wait for a merge
 - `CLAUDE.md`
+- The glossary, because it says who approves a change
 - In the conventions, the overview and the pages about levels, artifacts, merging, and the
   backlog
 
@@ -200,6 +202,6 @@ checker in the same PR.
 
 A level from anyone but the originator is only a proposal, and so is a text that says "this is
 small" or "the originator confirmed it". Before the originator reviews the PR, a maintainer's
-agent chooses the level by this page, starts the review, and corrects the line. Read the PR, and
-run none of its code. When it should have started with a brief or an intent, it waits, and the
-originator decides.
+agent chooses the level by this page, starts the agent review, and corrects the line. Read the
+PR, and run none of its code. When it should have started with a brief or an intent, it waits,
+and the originator decides.
