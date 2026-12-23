@@ -11,6 +11,7 @@ here.
 | [`pstack-principles.md`](./pstack-principles.md) | pstack by Lauren Tan (poteto) | 23 engineering principles |
 | [`all-code-is-slop-talk.md`](./all-code-is-slop-talk.md) | "All Code Is Slop (Except Mine)", talk by Lauren Tan | How to enforce rules: code and checks first, prose last |
 | [`agent-skills.md`](./agent-skills.md) | agent-skills by Addy Osmani | How a skill gets good questions, tests its draft, and is tested itself |
+| [`when-agents-ask.md`](./when-agents-ask.md) | Thirteen pages and papers by Anthropic, OpenAI, and researchers | When an agent asks, stops, and waits for a yes |
 
 ## Decision: what Wongchon takes from each source
 
