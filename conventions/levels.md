@@ -87,10 +87,11 @@ These are the levels that past changes would have had at their start:
 1. Read the open entries of the [backlog](./backlog.md), to see whether one fits.
 2. Say the level and the reason in the conversation. Do not wait for an answer to this. The
    originator can change the level at any time.
-3. Ask your questions, and give the summary, as [`asking.md`](./asking.md) says. A medium and a full
-   change then wait for a yes.
+3. Ask your questions, and write the [summary](./asking.md#the-summary), as
+   [`asking.md`](./asking.md) says. A medium and a full change then wait for a yes.
 4. Do the first round of the level:
-   - **Small:** make the change, start the [agent review](#the-agent-review), and open the PR.
+   - **Small:** write the summary to the originator before you change a file. Then make the change
+     at once, start the [agent review](#the-agent-review), and open the PR.
    - **Medium:** write the [spec](#the-spec-of-a-medium-change) and open its PR, with the skill
      `write-spec`.
    - **Full:** write the intent and open its PR, with the skill `write-intent`.

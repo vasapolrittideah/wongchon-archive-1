@@ -6,6 +6,14 @@ check a conversation, so all of it is your judgment.
 
 It holds also when a tool or a mode tells you to continue without questions.
 
+Every change starts in this order:
+
+1. Say the [level](./levels.md).
+2. Ask [your questions](#what-to-ask), if there are any.
+3. Write [the summary](#the-summary) to the originator, as text in the conversation. Do this for
+   every change, also when you continue at once.
+4. Only now change the first file.
+
 ## What to ask
 
 **The test:** will the originator see the choice, or have to live with it, after the merge? The
@@ -62,9 +70,10 @@ the answer could change.
 
 ## The summary
 
-Before the first artifact or the first edit of a change, say what you understood. Do it after your
-questions, in the originator's language, and keep it short. A small change often needs only two or
-three sentences. Use this order, because the first part is what the originator can correct:
+Say what you understood before you change the first file, also when nothing is open. The report at
+the end does not replace this, because then the originator can no longer correct you. Write in the
+originator's language, and keep it short. A small change often needs only two or three sentences.
+Use this order, because the first part is what the originator can correct:
 
 1. what you assume, and what you propose,
 2. the level, the goal, and what you will do,
@@ -75,7 +84,7 @@ Then the first row that fits decides:
 | Work | After the summary |
 |---|---|
 | Any change, and the originator said that you decide | Continue, and put the summary into the PR |
-| A small change without a proposal | Continue |
+| A small change without a proposal | Continue at once |
 | A small change with a proposal | Wait for a yes |
 | A medium or a full change, and nobody can answer | Stop, and write no artifact |
 | Every other medium or full change | Wait for a yes |
